@@ -20,6 +20,8 @@ npm start --prefix api
 
 Usá el ID devuelto por `/api/categorias` para filtrar por una categoría. El contrato está en [api/openapi.yaml](api/openapi.yaml).
 
+Si ya cargaste el catálogo de ejemplo, ejecutá `backend/database/seeds/005_fotos_referencia_catalogo.sql` en la base de la API para actualizar las fotos anteriores. Cada familia del catálogo comparte una foto comercial de referencia.
+
 ## Registro e inicio de sesión
 
 Si la base ya existe, aplicá `backend/database/migrations/004_agregar_credenciales_usuarios.sql` después de las migraciones anteriores. Los vendedores de ejemplo conservan sus productos y quedan sin credenciales de acceso.
