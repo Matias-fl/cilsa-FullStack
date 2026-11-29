@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { obtenerCategorias } from '../services/api'
+import { categorias as listarCategorias } from '../services/categorias'
 
 export default function Categorias({ inicio = false }) {
   const [categorias, setCategorias] = useState(null)
@@ -9,7 +9,7 @@ export default function Categorias({ inicio = false }) {
 
   useEffect(() => {
     const controller = new AbortController()
-    obtenerCategorias(controller.signal).then(setCategorias).catch(() => {
+    listarCategorias(controller.signal).then(setCategorias).catch(() => {
       if (!controller.signal.aborted) setError(true)
     })
     return () => controller.abort()
