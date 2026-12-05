@@ -8,7 +8,7 @@ export function Precio({ centavos }) {
 
 export function Cuotas({ centavos }) {
   if (centavos < 300) return null
-  return <span className="cuotas">Mismo precio en 3 cuotas de {cuotaDe(centavos)}</span>
+  return <span className="cuotas">3 cuotas sin interés de {cuotaDe(centavos)}</span>
 }
 
 export function FotoProducto({ producto, prioritaria = false }) {
