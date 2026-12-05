@@ -34,3 +34,9 @@ export class CarritoVacioError extends Error {
     super('El carrito no tiene productos.')
   }
 }
+
+export class CompraNoEncontradaError extends Error {
+  constructor(id: number) {
+    super(`No existe la compra con ID ${id} en la sesión actual.`)
+  }
+}

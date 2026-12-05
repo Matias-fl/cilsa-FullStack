@@ -2,7 +2,7 @@
 
 ## Catálogo
 
-Creá una base vacía de PostgreSQL y ejecutá los archivos de `backend/database/migrations` y después los de `backend/database/seeds`, en orden numérico. Si ya cargaste el catálogo de ejemplo, ejecutá la migración `003_crear_categorias.sql` y el seed `004_categorias_catalogo.sql`.
+En una base vacía ejecutá las migraciones de `backend/database/migrations` en orden y luego únicamente `backend/database/seeds/006_mercadolibre_model.sql`. Los seeds 001 a 005 pertenecen al catálogo de demostración anterior.
 
 Configurá `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER` y `PGPASSWORD` en `api/.env`. Desde la raíz del proyecto, ejecutá estos comandos con Node.js 24.
 
@@ -20,7 +20,7 @@ npm start --prefix api
 
 Usá el ID devuelto por `/api/categorias` para filtrar por una categoría. El contrato está en [api/openapi.yaml](api/openapi.yaml).
 
-Si ya cargaste el catálogo de ejemplo, ejecutá `backend/database/seeds/005_fotos_referencia_catalogo.sql` en la base de la API para actualizar las fotos anteriores. Cada familia del catálogo comparte una foto comercial de referencia.
+La carga usa los 65 usuarios, las 22 categorías y las 1.300 publicaciones de InitSystem. Incluye también la única referencia de products.ts que el sorteo original omitía. Los precios se guardan en centavos. Repetir el seed conserva las existencias y las credenciales de las cuentas ya importadas.
 
 ## Registro e inicio de sesión
 
@@ -60,5 +60,8 @@ Si la base ya existe, aplicá `backend/database/migrations/006_vincular_compras_
 | --- | --- |
 | `POST /api/compras` | Confirma la compra ficticia con la cookie del carrito, sin cuerpo. Devuelve `201` con el detalle. |
 | `GET /api/compras` | Lista las compras de la sesión actual, de la más reciente a la más antigua. |
+| `GET /api/compras/1` | Devuelve el comprobante de una compra de la sesión actual. Si no existe o es de otra sesión, responde `404 COMPRA_NO_ENCONTRADA`. |
+
+Cada renglón del detalle trae `productoId`, `nombre`, `imagenUrl`, `cantidad`, `precioUnitarioCentavos` y `subtotalCentavos`, así el frontend puede mostrar el resumen sin pedir cada producto.
 
 La confirmación guarda los precios unitarios del momento, descuenta el stock y vacía el carrito en una sola transacción. Usá la misma cookie `cilsa_carrito` para consultar el historial después de comprar.

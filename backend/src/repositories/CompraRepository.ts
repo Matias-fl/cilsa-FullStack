@@ -44,7 +44,16 @@ export class CompraTransaccion {
 export class CompraRepository {
   constructor(private readonly pool: Pool) {}
 
-  async listarPorCarrito(carritoId: string): Promise<Compra[]> {
+  listarPorCarrito(carritoId: string): Promise<Compra[]> {
+    return this.buscar(carritoId)
+  }
+
+  async buscarPorId(carritoId: string, compraId: number): Promise<Compra | undefined> {
+    const [compra] = await this.buscar(carritoId, compraId)
+    return compra
+  }
+
+  private async buscar(carritoId: string, compraId?: number): Promise<Compra[]> {
     type FilaCompra = Pick<Compra, 'id' | 'fecha'> & {
       totalCentavos: string
       detalles: Omit<LineaCompra, 'subtotalCentavos'>[]
@@ -63,9 +72,10 @@ export class CompraRepository {
        JOIN public.detalles_compra AS detalle ON detalle.compra_id = compra.id
        JOIN public.productos AS producto ON producto.id = detalle.producto_id
        WHERE carrito.id = $1 AND carrito.expira_en > CURRENT_TIMESTAMP
+         AND ($2::integer IS NULL OR compra.id = $2)
        GROUP BY compra.id
        ORDER BY compra.fecha DESC, compra.id DESC`,
-      [carritoId]
+      [carritoId, compraId ?? null]
     )
     return resultado.rows.map(compra => ({
       ...compra,

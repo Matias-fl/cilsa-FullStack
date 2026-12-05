@@ -1,7 +1,7 @@
 export { crearPool } from './database/pool.js'
 export { CredencialesInvalidasError, EmailEnUsoError, ProductoNoEncontradoError } from './errors.js'
 export { ItemCarritoNoEncontradoError, StockInsuficienteError } from './errors.js'
-export { CarritoVacioError } from './errors.js'
+export { CarritoVacioError, CompraNoEncontradaError } from './errors.js'
 export type { Categoria, Compra, DetalleCompra, ItemCarrito, LineaCompra, Producto, Usuario } from './model.js'
 export { CategoriaRepository } from './repositories/CategoriaRepository.js'
 export { CarritoRepository } from './repositories/CarritoRepository.js'

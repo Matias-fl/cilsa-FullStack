@@ -1,4 +1,4 @@
-import { CarritoVacioError, StockInsuficienteError } from '../errors.js'
+import { CarritoVacioError, CompraNoEncontradaError, StockInsuficienteError } from '../errors.js'
 import type { Compra, LineaCompra } from '../model.js'
 import type { CompraRepository } from '../repositories/CompraRepository.js'
 
@@ -7,6 +7,12 @@ export class CompraService {
 
   async listar(sesionId?: string): Promise<Compra[]> {
     return sesionId ? this.repositorio.listarPorCarrito(sesionId) : []
+  }
+
+  async obtener(sesionId: string | undefined, compraId: number): Promise<Compra> {
+    const compra = sesionId ? await this.repositorio.buscarPorId(sesionId, compraId) : undefined
+    if (compra === undefined) throw new CompraNoEncontradaError(compraId)
+    return compra
   }
 
   async confirmar(sesionId?: string): Promise<Compra> {

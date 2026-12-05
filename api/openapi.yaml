@@ -330,6 +330,32 @@ paths:
                     mensaje: El stock disponible ya no alcanza para confirmar la compra.
         '500':
           $ref: '#/components/responses/ErrorInterno'
+  /compras/{compraId}:
+    parameters:
+      - $ref: '#/components/parameters/CompraId'
+      - $ref: '#/components/parameters/CookieCarrito'
+    get:
+      tags: [Compras]
+      operationId: obtenerCompra
+      summary: Consultar el comprobante de una compra
+      description: |
+        Devuelve una compra de la sesión identificada por la cookie actual, con su detalle.
+        Sirve para volver a mostrar el comprobante después de recargar la página.
+        Si la compra no existe, pertenece a otra sesión o la sesión está ausente o vencida,
+        responde 404.
+      responses:
+        '200':
+          description: Compra con su detalle.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Compra'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '404':
+          $ref: '#/components/responses/CompraNoEncontrada'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
 components:
   parameters:
     ProductoId:
@@ -337,6 +363,13 @@ components:
       in: path
       required: true
       description: Identificador del producto.
+      schema:
+        $ref: '#/components/schemas/Id'
+    CompraId:
+      name: compraId
+      in: path
+      required: true
+      description: Identificador de la compra.
       schema:
         $ref: '#/components/schemas/Id'
     CookieCarrito:
@@ -402,6 +435,15 @@ components:
           example:
             codigo: ITEM_NO_ENCONTRADO
             mensaje: El producto no está en el carrito.
+    CompraNoEncontrada:
+      description: La compra no existe en la sesión actual.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            codigo: COMPRA_NO_ENCONTRADA
+            mensaje: No existe la compra con ID 1 en la sesión actual.
     StockInsuficiente:
       description: La cantidad solicitada supera el stock.
       content:
@@ -638,6 +680,7 @@ components:
             - ITEM_NO_ENCONTRADO
             - STOCK_INSUFICIENTE
             - CARRITO_VACIO
+            - COMPRA_NO_ENCONTRADA
             - ERROR_INTERNO
         mensaje:
           type: string
