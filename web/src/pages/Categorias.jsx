@@ -1,26 +1,22 @@
 import { Link } from 'react-router-dom'
-import { categorias } from '../services/categorias'
-import { useConsulta } from '../hooks/useConsulta'
-import { nombreCategoria } from '../utils/catalogo'
 import Resultado from '../components/Resultado'
+import { useConsulta } from '../hooks/useConsulta'
+import { categorias } from '../services/categorias'
+import { nombreCategoria } from '../utils/catalogo'
 
-export default function Categorias({ inicio = false }) {
+export default function Categorias() {
   const consulta = useConsulta(categorias)
-  const Titulo = inicio ? 'h2' : 'h1'
   return (
-    <section>
-      <div className="titulo-seccion">
-        <Titulo>{inicio ? 'Explorá por categoría' : 'Categorías'}</Titulo>
-        {inicio && <Link to="/categorias">Ver todas</Link>}
-      </div>
+    <section className="panel">
+      <div className="titulo-seccion"><h1>Categorías</h1></div>
       <Resultado consulta={consulta} recurso="las categorías">
         {items => items.length ? (
-          <ul className="categorias">
-            {(inicio ? items.slice(0, 6) : items).map(({ id, nombre }) => (
-              <li key={id}><Link to={`/catalogo?categoriaId=${id}`}>{nombreCategoria(nombre)}<span aria-hidden="true">↗</span></Link></li>
+          <ul className="lista-categorias">
+            {items.map(({ id, nombre }) => (
+              <li key={id}><Link to={`/catalogo?categoriaId=${id}`}>{nombreCategoria(nombre)}<span aria-hidden="true">›</span></Link></li>
             ))}
           </ul>
-        ) : <p>Todavía no hay categorías disponibles.</p>}
+        ) : <p className="estado">Todavía no hay categorías.</p>}
       </Resultado>
     </section>
   )
