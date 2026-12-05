@@ -1,0 +1,83 @@
+.inicio { display: grid; gap: clamp(2rem, 5vw, 4.5rem); }
+.contenido:has(.inicio) { padding-block: 1.25rem; }
+.portada {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  align-items: center;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: var(--marfil);
+}
+.portada-texto { padding: clamp(1rem, 4vw, 4rem); }
+.portada h1 { font-size: clamp(3rem, 7vw, 6.5rem); line-height: .93; letter-spacing: -.065em; }
+.portada p { font-size: clamp(1rem, 2vw, 1.5rem); margin: 1rem 0 1.5rem; }
+.portada-foto { width: 100%; aspect-ratio: 1.25; object-fit: cover; }
+.accion, .pie { display: flex; align-items: center; justify-content: space-between; }
+.accion { width: fit-content; gap: 1.5rem; background: var(--turquesa); color: var(--negro); padding: .85rem 1.15rem; text-decoration: none; font-weight: 700; border-radius: .4rem; }
+.accion:hover { background: var(--negro); color: var(--marfil); }
+.titulo-seccion { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .8rem; margin-bottom: 1.2rem; }
+.titulo-seccion :is(h1,h2) { margin: 0; }
+.titulo-seccion h2 { font-size: clamp(1.55rem, 3vw, 2.35rem); letter-spacing: -.045em; }
+.grilla-productos { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 1rem; }
+.producto-card { display: flex; flex-direction: column; height: 100%; border-radius: .7rem; background: #faf6ed; overflow: hidden; text-decoration: none; }
+.producto-card:hover { box-shadow: 0 4px 16px #1515151a; }
+.producto-card:hover .datos-producto span { text-decoration: underline; }
+.foto-producto { aspect-ratio: 4/3; background: white; display: grid; place-items: center; padding: 1rem; }
+.foto-producto img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.foto-faltante { font-size: .85rem; }
+.datos-producto { display: grid; gap: .45rem; padding: 1rem; }
+.datos-producto strong, .precio-detalle { font-size: clamp(1.15rem, 2vw, 1.65rem); }
+.categorias a { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.pie { flex-wrap: wrap; gap: 1rem; padding: 1.5rem; background: var(--negro); color: var(--marfil); border-radius: .6rem; }
+.detalle-producto { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: center; gap: 2rem; margin-top: 2rem; }
+.detalle-producto h1 { font-size: clamp(2rem,4vw,3rem); }
+@media (max-width: 50rem) {
+  .grilla-productos { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 36rem) {
+  .portada, .detalle-producto { grid-template-columns: 1fr; }
+  .portada-foto { max-height: 16rem; object-fit: contain; }
+  .grilla-productos { gap: .6rem; }
+  .datos-producto { padding: .75rem; overflow-wrap: anywhere; }
+}
+.mercado { gap: 1.25rem; }
+body:has(.mercado) { background: #f2efe9; }
+header:has(+ main .mercado) { background: var(--marfil); }
+.banner-market {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 19rem;
+  overflow: hidden;
+  background: var(--marfil);
+  border-radius: .75rem;
+}
+.banner-copy { align-self: center; padding: 2.75rem clamp(1.25rem, 4vw, 4rem); }
+.banner-copy h1 { max-width: 12ch; font-size: clamp(2.5rem, 5vw, 4.75rem); line-height: .96; margin: 0; }
+.banner-copy p { margin: 1rem 0 1.25rem; }
+.banner-imagen { display: grid; place-items: center; min-width: 0; height: clamp(19rem, 28vw, 23rem); }
+.banner-imagen img { width: 100%; height: 100%; object-fit: contain; }
+.selector-banner { position: absolute; bottom: .1rem; left: 50%; transform: translateX(-50%); display: flex; }
+.selector-banner button { display: grid; place-items: center; padding: 0; width: 2rem; height: 2rem; background: transparent; }
+.selector-banner button::after { content: ''; width: .5rem; height: .5rem; border: 1px solid var(--negro); border-radius: 1rem; background: var(--marfil); }
+.selector-banner button[aria-pressed=true]::after { width: 1.15rem; background: var(--negro); }
+.panel-market { min-width: 0; padding: clamp(1rem, 2.5vw, 2rem); border-radius: .75rem; background: #fff; box-shadow: 0 1px 3px #15151514; }
+.panel-market h2 { font-size: clamp(1.25rem, 2.5vw, 1.65rem); }
+.atajos-market { margin: 0; padding: .3rem .3rem .8rem; list-style: none; display: flex; overflow-x: auto; gap: 1rem; }
+.atajos-market li { flex: 0 0 6.5rem; }
+.atajos-market a { display: grid; justify-items: center; gap: .6rem; text-align: center; font-size: .9rem; text-decoration: none; }
+.atajos-market a:hover { text-decoration: underline; }
+.miniatura-rubro { display: grid; place-items: center; width: 4.5rem; height: 4.5rem; border-radius: 50%; background: #f6f4ee; }
+.miniatura-rubro img { width: 80%; height: 80%; object-fit: contain; mix-blend-mode: multiply; }
+.miniatura-rubro .foto-faltante { font-size: .6rem; }
+.mercado .grilla-productos { grid-template-columns: repeat(6, minmax(0,1fr)); gap: .65rem; }
+.mercado .producto-card { border: 1px solid #e8e5df; background: white; }
+.mercado .datos-producto { padding: .75rem; }
+.mercado .foto-producto { aspect-ratio: 1; }
+@media (max-width: 62rem) { .mercado .grilla-productos { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+@media (max-width: 40rem) {
+  .mercado .grilla-productos { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .banner-market { grid-template-columns: 1fr; min-height: auto; }
+  .banner-copy { padding: 1.5rem 1.25rem .5rem; }
+  .banner-imagen { height: 12rem; margin-bottom: 1.75rem; }
+}

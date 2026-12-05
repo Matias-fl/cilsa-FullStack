@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fake Store · CILSA Tienda</title>
+  <link rel="stylesheet" href="./estilos.css">
+</head>
+<body>
+  <header><div class="ancho barra"><a class="marca" href="/"><b>CILSA</b> Tienda</a><a href="/">Volver a la tienda ↗</a></div></header>
+  <main class="ancho">
+    <section class="portada"><div><h1>Colección<br>Fake Store</h1><a class="accion" href="#catalogo">Explorar productos ↓</a></div><div class="foto-portada" id="destacado"></div></section>
+    <section id="catalogo"><div class="titulo"><h2>Catálogo de prueba</h2><label>Buscar <input type="search" id="buscar" placeholder="Nombre del producto"></label></div>
+      <div id="categorias" role="group" aria-label="Filtrar por categoría"></div>
+      <p id="estado" role="status">Cargando productos…</p><ul id="productos"></ul>
+    </section>
+  </main>
+  <script type="module" src="./catalogo.js"></script>
+</body></html>

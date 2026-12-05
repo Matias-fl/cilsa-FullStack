@@ -1,44 +1,27 @@
-import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { categorias as listarCategorias } from '../services/categorias'
+import { categorias } from '../services/categorias'
+import { useConsulta } from '../hooks/useConsulta'
+import { nombreCategoria } from '../utils/catalogo'
+import Resultado from '../components/Resultado'
 
 export default function Categorias({ inicio = false }) {
-  const [categorias, setCategorias] = useState(null)
-  const [error, setError] = useState(false)
-  const [intento, setIntento] = useState(0)
-
-  useEffect(() => {
-    const controller = new AbortController()
-    listarCategorias(controller.signal).then(setCategorias).catch(() => {
-      if (!controller.signal.aborted) setError(true)
-    })
-    return () => controller.abort()
-  }, [intento])
-
-  function reintentar() {
-    setError(false)
-    setIntento(intento + 1)
-  }
-
+  const consulta = useConsulta(categorias)
+  const Titulo = inicio ? 'h2' : 'h1'
   return (
-    <>
-      <h1>{inicio ? 'Explorá por categoría' : 'Categorías'}</h1>
-      {error ? (
-        <div role="status">
-          <p>No pudimos cargar las categorías.</p>
-          <button onClick={reintentar}>Reintentar</button>
-        </div>
-      ) : categorias === null ? (
-        <p role="status">Cargando categorías…</p>
-      ) : categorias.length === 0 ? (
-        <p>Todavía no hay categorías disponibles.</p>
-      ) : (
-        <ul className="categorias">
-          {categorias.map(({ id, nombre }) => (
-            <li key={id}><Link to={`/catalogo?categoriaId=${id}`}>{nombre}</Link></li>
-          ))}
-        </ul>
-      )}
-    </>
+    <section>
+      <div className="titulo-seccion">
+        <Titulo>{inicio ? 'Explorá por categoría' : 'Categorías'}</Titulo>
+        {inicio && <Link to="/categorias">Ver todas</Link>}
+      </div>
+      <Resultado consulta={consulta} recurso="las categorías">
+        {items => items.length ? (
+          <ul className="categorias">
+            {(inicio ? items.slice(0, 6) : items).map(({ id, nombre }) => (
+              <li key={id}><Link to={`/catalogo?categoriaId=${id}`}>{nombreCategoria(nombre)}<span aria-hidden="true">↗</span></Link></li>
+            ))}
+          </ul>
+        ) : <p>Todavía no hay categorías disponibles.</p>}
+      </Resultado>
+    </section>
   )
 }
