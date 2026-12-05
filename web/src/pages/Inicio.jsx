@@ -11,31 +11,29 @@ import portada from '../assets/portada-auriculares.png'
 const listarProductos = signal => productos({ porPagina: 100 }, signal).then(({ items }) => items)
 const campanas = [
   { id: 'audio', etiqueta: 'Audio', titulo: 'Sonido sin cables', texto: 'Explorá los modelos de AirPods y llevá tu música a todos lados.', busqueda: 'AirPods', accion: 'Ver auriculares', tema: 'claro', portada: true },
+  { id: 'notebooks', etiqueta: 'Tecnología', titulo: 'Notebooks para estudiar y trabajar', texto: 'Equipos livianos con stock disponible.', busqueda: 'Matebook', accion: 'Ver notebooks', tema: 'menta' },
   { id: 'hogar', etiqueta: 'Hogar', titulo: 'Un lugar para vos', texto: 'Descubrí los muebles de Annibale Colombo para tu living.', busqueda: 'Annibale Colombo', accion: 'Ver muebles', tema: 'ambar' },
   { id: 'relojes', etiqueta: 'Relojes', titulo: 'Tu próximo reloj está acá', texto: 'Modelos de pulsera para usar todos los días.', busqueda: 'Watch', accion: 'Ver relojes', tema: 'oscuro' },
 ]
 const listarFotosCampanas = signal => Promise.all(campanas.map(c => c.portada ? null
   : productos({ q: c.busqueda, porPagina: 1 }, signal).then(({ items }) => items[0] ?? null)))
-const intervalo = 6000
+const intervalo = 5000
 
-function IconoPausa({ pausado }) {
-  return pausado
-    ? <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5l12 7-12 7z" /></svg>
-    : <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z" /></svg>
+function Flecha({ direccion }) {
+  return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+    <path d={direccion === 'anterior' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} />
+  </svg>
 }
 
 function Carrusel() {
   const fotos = useConsulta(listarFotosCampanas)
   const [indice, setIndice] = useState(0)
-  const [pausado, setPausado] = useState(false)
   const [encima, setEncima] = useState(false)
   const [enFoco, setEnFoco] = useState(false)
   const [movimientoReducido] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-  const inicioDeslizar = useRef(null)
+  const arrastre = useRef({ inicio: null, movido: false })
   const total = campanas.length
-  const avanza = !pausado && !movimientoReducido && !encima && !enFoco
-  const actual = campanas[indice]
-  const foto = fotos.datos?.[indice]
+  const avanza = !movimientoReducido && !encima && !enFoco
 
   useEffect(() => {
     if (!avanza) return
@@ -46,42 +44,49 @@ function Carrusel() {
   const mover = paso => setIndice(i => (i + paso + total) % total)
 
   return (
-    <section className={`carrusel tema-${actual.tema}`} aria-roledescription="carrusel" aria-label="Colecciones destacadas"
+    <section className="carrusel" aria-roledescription="carrusel" aria-label="Promociones"
       onMouseEnter={() => setEncima(true)} onMouseLeave={() => setEncima(false)}
       onFocus={() => setEnFoco(true)}
       onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setEnFoco(false) }}
-      onPointerDown={e => { inicioDeslizar.current = e.clientX }}
+      onPointerDown={e => { arrastre.current = { inicio: e.clientX, movido: false } }}
       onPointerUp={e => {
-        if (inicioDeslizar.current === null) return
-        const distancia = e.clientX - inicioDeslizar.current
-        inicioDeslizar.current = null
+        const { inicio } = arrastre.current
+        if (inicio === null) return
+        const distancia = e.clientX - inicio
+        arrastre.current = { inicio: null, movido: Math.abs(distancia) > 10 }
         if (Math.abs(distancia) > 60) mover(distancia < 0 ? 1 : -1)
-      }}>
-      <div key={actual.id} className="carrusel-diapositiva" role="group" aria-roledescription="diapositiva"
-        aria-label={`${indice + 1} de ${total}: ${actual.titulo}`} aria-live={avanza ? 'off' : 'polite'}>
-        <div className="carrusel-texto">
-          <p className="carrusel-etiqueta">{actual.etiqueta}</p>
-          <h2>{actual.titulo}</h2>
-          <p>{actual.texto}</p>
-          <Link className="carrusel-accion" to={`/catalogo?q=${encodeURIComponent(actual.busqueda)}`}>{actual.accion}</Link>
-        </div>
-        <div className="carrusel-arte">
-          {actual.portada
-            ? <img className="arte-portada" src={portada} alt="" fetchPriority="high" draggable="false" />
-            : <span className="arte-circulo">{foto && <FotoProducto producto={foto} prioritaria />}</span>}
-        </div>
+      }}
+      onClickCapture={e => { if (arrastre.current.movido) e.preventDefault() }}>
+      <div className="carrusel-pista" style={{ transform: `translateX(-${indice * 100}%)` }} aria-live={avanza ? 'off' : 'polite'}>
+        {campanas.map((c, i) => {
+          const foto = fotos.datos?.[i]
+          return (
+            <div key={c.id} className={`carrusel-diapositiva tema-${c.tema}`} role="group" aria-roledescription="diapositiva"
+              aria-label={`${i + 1} de ${total}: ${c.titulo}`} inert={i !== indice}>
+              <Link className="carrusel-enlace contenedor" to={`/catalogo?q=${encodeURIComponent(c.busqueda)}`} draggable="false">
+                <span className="carrusel-texto">
+                  <span className="carrusel-etiqueta">{c.etiqueta}</span>
+                  <span className="carrusel-titulo">{c.titulo}</span>
+                  <span className="carrusel-bajada">{c.texto}</span>
+                  <span className="carrusel-accion">{c.accion}</span>
+                </span>
+                <span className="carrusel-arte">
+                  {c.portada
+                    ? <img className="arte-portada" src={portada} alt="" fetchPriority="high" draggable="false" />
+                    : <span className="arte-circulo">{foto && <FotoProducto producto={foto} prioritaria={i === 1} />}</span>}
+                </span>
+              </Link>
+            </div>
+          )
+        })}
       </div>
-      <button type="button" className="carrusel-flecha anterior" aria-label="Diapositiva anterior" onClick={() => mover(-1)}>‹</button>
-      <button type="button" className="carrusel-flecha siguiente" aria-label="Diapositiva siguiente" onClick={() => mover(1)}>›</button>
+      <button type="button" className="carrusel-flecha anterior" aria-label="Diapositiva anterior" onClick={() => mover(-1)}><Flecha direccion="anterior" /></button>
+      <button type="button" className="carrusel-flecha siguiente" aria-label="Diapositiva siguiente" onClick={() => mover(1)}><Flecha direccion="siguiente" /></button>
       <div className="carrusel-controles">
         <div className="carrusel-puntos" role="group" aria-label="Elegir diapositiva">
           {campanas.map((c, i) => <button key={c.id} type="button" aria-label={`Ir a ${c.titulo}`}
             aria-current={i === indice ? 'true' : undefined} onClick={() => setIndice(i)} />)}
         </div>
-        {!movimientoReducido && <button type="button" className="carrusel-pausa"
-          aria-label={pausado ? 'Reanudar el carrusel' : 'Pausar el carrusel'} onClick={() => setPausado(valor => !valor)}>
-          <IconoPausa pausado={pausado} />
-        </button>}
       </div>
     </section>
   )

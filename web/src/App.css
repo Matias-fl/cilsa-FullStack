@@ -8,7 +8,7 @@ h1, h2, h3 { line-height: 1.2; margin: 0; }
 
 /* Encabezado */
 .encabezado { position: sticky; top: 0; z-index: 20; background: var(--primario); color: #fff; box-shadow: 0 2px 10px #141a2633; }
-.encabezado a { color: #fff; }
+.encabezado a, .barra-secundaria a { color: #fff; }
 .encabezado-fila { display: flex; align-items: center; gap: 1.5rem; padding-block: .7rem; flex-wrap: wrap; }
 .marca { font-size: 1.6rem; font-weight: 800; letter-spacing: -.02em; text-decoration: none; white-space: nowrap; }
 .marca span { color: var(--acento); }
@@ -28,11 +28,8 @@ h1, h2, h3 { line-height: 1.2; margin: 0; }
 .enlace-cuenta:hover span:last-child, .enlace-cuenta[aria-current="page"] span:last-child { text-decoration: underline; text-underline-offset: .3em; }
 .icono-carrito { position: relative; display: grid; place-items: center; }
 .contador { position: absolute; top: -.55rem; right: -.7rem; min-width: 1.25rem; height: 1.25rem; padding-inline: .3rem; border-radius: 1rem; background: var(--acento); color: var(--texto); font-size: .72rem; font-weight: 800; display: grid; place-items: center; }
-.barra-secundaria { display: grid; grid-template-rows: 1fr; grid-template-columns: minmax(0, 1fr); transition: grid-template-rows .2s ease; }
-.barra-secundaria > .secciones { min-height: 0; min-width: 0; }
-.encabezado.compacto .barra-secundaria { grid-template-rows: 0fr; }
-.encabezado.compacto .secciones { overflow: hidden; }
-.secciones { display: flex; align-items: center; gap: 1.25rem; font-size: .925rem; }
+.barra-secundaria { position: relative; z-index: 15; background: var(--primario); color: #fff; box-shadow: 0 2px 10px #141a2633; }
+.secciones { display: flex; align-items: center; gap: 1.25rem; min-width: 0; font-size: .925rem; }
 .secciones-enlaces { display: flex; align-items: center; gap: 1.25rem; min-width: 0; overflow-x: auto; scrollbar-width: none; padding-block: .25rem .5rem; }
 .secciones-enlaces::-webkit-scrollbar { display: none; }
 .secciones-enlaces a { flex: none; text-decoration: none; padding-block: .3rem; opacity: .88; white-space: nowrap; }

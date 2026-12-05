@@ -67,50 +67,35 @@ function MenuCategorias({ lista }) {
   )
 }
 
-function useEncabezadoCompacto() {
-  const [compacto, setCompacto] = useState(false)
-  useEffect(() => {
-    let anterior = window.scrollY
-    function alDesplazar() {
-      const actual = window.scrollY
-      if (Math.abs(actual - anterior) < 8) return
-      setCompacto(actual > 140 && actual > anterior)
-      anterior = actual
-    }
-    window.addEventListener('scroll', alDesplazar, { passive: true })
-    return () => window.removeEventListener('scroll', alDesplazar)
-  }, [])
-  return compacto
-}
-
 export default function Header() {
   const { search, pathname } = useLocation()
   const { unidades } = useCarrito()
   const rubros = useConsulta(categorias)
-  const compacto = useEncabezadoCompacto()
   const consulta = pathname === '/catalogo' ? new URLSearchParams(search).get('q') ?? '' : ''
   const lista = rubros.datos ?? []
   const rapidos = accesosRapidos.map(nombre => lista.find(c => c.nombre === nombre)).filter(Boolean)
 
   return (
-    <header className={`encabezado${compacto ? ' compacto' : ''}`}>
-      <div className="contenedor encabezado-fila">
-        <Link className="marca" to="/">cilsa<span aria-hidden="true">·</span>tienda</Link>
-        <Buscador key={consulta} inicial={consulta} />
-        <nav className="cuenta" aria-label="Cuenta">
-          <NavLink to="/compras" end className="enlace-cuenta" aria-label="Mis compras"><IconoBolsa /><span>Mis compras</span></NavLink>
-          <NavLink to="/carrito" className="enlace-cuenta boton-carrito"
-            aria-label={`Carrito, ${unidades} ${unidades === 1 ? 'unidad' : 'unidades'}`}>
-            <span className="icono-carrito">
-              <IconoCarrito />
-              {unidades > 0 && <span className="contador" aria-hidden="true">{unidades > 99 ? '99+' : unidades}</span>}
-            </span>
-            <span aria-hidden="true">Carrito</span>
-          </NavLink>
-        </nav>
-      </div>
-      <div className="barra-secundaria">
-        <nav className="contenedor secciones" aria-label="Secciones">
+    <>
+      <header className="encabezado">
+        <div className="contenedor encabezado-fila">
+          <Link className="marca" to="/">cilsa<span aria-hidden="true">·</span>tienda</Link>
+          <Buscador key={consulta} inicial={consulta} />
+          <nav className="cuenta" aria-label="Cuenta">
+            <NavLink to="/compras" end className="enlace-cuenta" aria-label="Mis compras"><IconoBolsa /><span>Mis compras</span></NavLink>
+            <NavLink to="/carrito" className="enlace-cuenta boton-carrito"
+              aria-label={`Carrito, ${unidades} ${unidades === 1 ? 'unidad' : 'unidades'}`}>
+              <span className="icono-carrito">
+                <IconoCarrito />
+                {unidades > 0 && <span className="contador" aria-hidden="true">{unidades > 99 ? '99+' : unidades}</span>}
+              </span>
+              <span aria-hidden="true">Carrito</span>
+            </NavLink>
+          </nav>
+        </div>
+      </header>
+      <nav className="barra-secundaria" aria-label="Secciones">
+        <div className="contenedor secciones">
           <MenuCategorias lista={lista} />
           <div className="secciones-enlaces">
             <NavLink to="/" end>Inicio</NavLink>
@@ -118,8 +103,8 @@ export default function Header() {
             <span className="separador" aria-hidden="true" />
             {rapidos.map(c => <Link key={c.id} to={`/catalogo?categoriaId=${c.id}`}>{nombreCategoria(c.nombre)}</Link>)}
           </div>
-        </nav>
-      </div>
-    </header>
+        </div>
+      </nav>
+    </>
   )
 }
