@@ -104,7 +104,8 @@ paths:
       description: |
         Incluye productos sin stock para que la web pueda mostrarlos como agotados.
         La búsqueda por nombre y el filtro por categoría se pueden combinar.
-        Si ningún producto coincide con los filtros, devuelve una lista vacía.
+        La respuesta está paginada: por defecto devuelve 24 productos por página.
+        Si ningún producto coincide con los filtros o la página no existe, `items` viene vacío.
       parameters:
         - name: q
           in: query
@@ -120,15 +121,28 @@ paths:
           description: ID de la categoría seleccionada.
           schema:
             $ref: '#/components/schemas/Id'
+        - name: pagina
+          in: query
+          required: false
+          description: Número de página, empezando en 1.
+          schema:
+            $ref: '#/components/schemas/Id'
+        - name: porPagina
+          in: query
+          required: false
+          description: Cantidad de productos por página.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 24
       responses:
         '200':
-          description: Productos del catálogo, ordenados por ID ascendente.
+          description: Una página de productos del catálogo, ordenados por ID ascendente.
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Producto'
+                $ref: '#/components/schemas/PaginaProductos'
         '400':
           $ref: '#/components/responses/DatosInvalidos'
         '500':
@@ -579,6 +593,32 @@ components:
           type: integer
           minimum: 0
           example: 12
+    PaginaProductos:
+      type: object
+      required: [items, pagina, porPagina, total, totalPaginas]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Producto'
+        pagina:
+          type: integer
+          minimum: 1
+          example: 1
+        porPagina:
+          type: integer
+          minimum: 1
+          maximum: 100
+          example: 24
+        total:
+          type: integer
+          minimum: 0
+          description: Cantidad de productos que coinciden con los filtros, en todas las páginas.
+          example: 1301
+        totalPaginas:
+          type: integer
+          minimum: 0
+          example: 55
     AgregarItem:
       type: object
       additionalProperties: false

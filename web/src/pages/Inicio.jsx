@@ -9,7 +9,7 @@ import { articulosPorCategoria, nombreCategoria } from '../utils/catalogo'
 import portada from '../assets/portada-auriculares.png'
 import './Tienda.css'
 
-const listarProductos = signal => productos({}, signal)
+const listarProductos = signal => productos({ porPagina: 100 }, signal).then(({ items }) => items)
 const campanas = [
   { titulo: 'Sonido sin cables', texto: 'Explorá los modelos de AirPods.', busqueda: 'AirPods', accion: 'Ver auriculares' },
   { titulo: 'Un lugar para vos', texto: 'Descubrí los muebles de Annibale Colombo.', busqueda: 'Annibale Colombo', accion: 'Ver muebles' },

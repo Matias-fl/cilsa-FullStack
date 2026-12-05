@@ -6,7 +6,8 @@ import Resultado from '../components/Resultado'
 import { FotoProducto, Precio } from '../components/Productos'
 
 function OtrasPublicaciones({ item }) {
-  const consultar = useCallback(signal => productos({ q: item.nombre, categoriaId: item.categoriaId }, signal),
+  const consultar = useCallback(signal => productos({ q: item.nombre, categoriaId: item.categoriaId, porPagina: 100 }, signal)
+    .then(({ items }) => items),
     [item.nombre, item.categoriaId])
   const consulta = useConsulta(consultar)
   return <Resultado consulta={consulta} recurso="las publicaciones">

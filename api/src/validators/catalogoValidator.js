@@ -1,5 +1,8 @@
 import { DatosInvalidosError } from './datosInvalidosError.js'
 
+export const productosPorPaginaPredeterminado = 24
+export const productosPorPaginaMaximo = 100
+
 export function validarId(valor, campo) {
   const id = typeof valor === 'string' && /^\d+$/.test(valor) ? Number(valor) : NaN
   return validarEnteroPositivo(id, campo)
@@ -23,4 +26,16 @@ export function validarFiltros({ q, categoriaId }) {
     q: busqueda,
     categoriaId: categoriaId === undefined ? undefined : validarId(categoriaId, 'categoriaId'),
   }
+}
+
+export function validarPaginacion({ pagina, porPagina }) {
+  const paginacion = {
+    pagina: pagina === undefined ? 1 : validarId(pagina, 'pagina'),
+    porPagina: porPagina === undefined ? productosPorPaginaPredeterminado : validarId(porPagina, 'porPagina'),
+  }
+  if (paginacion.porPagina > productosPorPaginaMaximo) {
+    throw new DatosInvalidosError(`porPagina no puede superar ${productosPorPaginaMaximo}.`)
+  }
+
+  return paginacion
 }

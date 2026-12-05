@@ -37,6 +37,14 @@ h1 { font-size: clamp(2rem, 5vw, 4rem); letter-spacing: -.04em; line-height: 1.1
   text-decoration: none;
 }
 .categorias a:hover { background: var(--negro); color: var(--marfil); }
+.paginacion {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+.paginacion a { padding: .75rem 0; }
 .salto { position: absolute; top: .5rem; left: .5rem; transform: translateY(-160%); background: var(--marfil); padding: .75rem; }
 .salto:focus { transform: none; }
 @media (max-width: 44rem) {
