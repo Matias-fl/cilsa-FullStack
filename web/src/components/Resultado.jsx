@@ -1,10 +1,8 @@
-export default function Resultado({ consulta, recurso, children }) {
-  if (consulta.error) {
-    return <div className="estado" role="alert">
-      <p>No pudimos cargar {recurso}.</p>
-      <button type="button" className="boton-secundario" onClick={consulta.reintentar}>Reintentar</button>
-    </div>
-  }
-  if (consulta.datos === null) return <p className="estado" role="status">Cargando {recurso}…</p>
+import { Cargando } from './Cargando'
+import ErrorCarga from './ErrorCarga'
+
+export default function Resultado({ consulta, recurso, esqueleto, children }) {
+  if (consulta.error) return <ErrorCarga error={consulta.error} recurso={recurso} onReintentar={consulta.reintentar} />
+  if (consulta.datos === null) return <Cargando recurso={recurso}>{esqueleto}</Cargando>
   return children(consulta.datos)
 }

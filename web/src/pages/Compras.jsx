@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { EsqueletoLista } from '../components/Cargando'
 import { Precio } from '../components/Productos'
 import Resultado from '../components/Resultado'
 import { useConsulta } from '../hooks/useConsulta'
@@ -10,7 +11,7 @@ export default function Compras() {
   return (
     <section className="panel historial" aria-labelledby="tit-compras">
       <h1 id="tit-compras">Mis compras</h1>
-      <Resultado consulta={consulta} recurso="tus compras">
+      <Resultado consulta={consulta} recurso="tus compras" esqueleto={<EsqueletoLista cantidad={4} />}>
         {lista => lista.length ? (
           <ul className="lista-compras">
             {lista.map(c => {

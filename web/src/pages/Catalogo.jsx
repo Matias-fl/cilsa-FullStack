@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Cuotas, FotoProducto, Precio } from '../components/Productos'
+import { EsqueletoFilas } from '../components/Cargando'
 import Resultado from '../components/Resultado'
 import { useConsulta } from '../hooks/useConsulta'
 import { productos } from '../services/productos'
@@ -221,7 +222,7 @@ export default function Catalogo() {
             </select>
           </label>
         </div>
-        <Resultado consulta={consulta} recurso="los productos">
+        <Resultado consulta={consulta} recurso="los productos" esqueleto={<EsqueletoFilas />}>
           {({ items, totalPaginas }) => <>
             {items.length ? <ul className="lista-productos">{items.map(item => <FilaProducto key={item.id} item={item} />)}</ul>
               : <div className="panel estado">

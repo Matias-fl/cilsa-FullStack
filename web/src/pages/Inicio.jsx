@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Productos, { FotoProducto } from '../components/Productos'
+import { EsqueletoCategorias, EsqueletoTarjetas } from '../components/Cargando'
 import Resultado from '../components/Resultado'
 import { useConsulta } from '../hooks/useConsulta'
 import { categorias } from '../services/categorias'
@@ -98,7 +99,7 @@ export default function Inicio() {
   const grupos = articulosPorCategoria(publicaciones.datos ?? [])
   const destacados = [...grupos.values()].map(items => items[0]).slice(0, 6)
   const elegidos = new Set(destacados.map(p => p.id))
-  const baratos = [...grupos.values()].flat().filter(p => !elegidos.has(p.id) && p.precioCentavos > 0)
+  const baratos = [...grupos.values()].flat().filter(p => !elegidos.has(p.id))
     .sort((a, b) => a.precioCentavos - b.precioCentavos).slice(0, 6)
 
   return (
@@ -108,7 +109,7 @@ export default function Inicio() {
 
       <section className="panel" aria-labelledby="tit-categorias">
         <div className="titulo-seccion"><h2 id="tit-categorias">Categorías</h2><Link to="/categorias">Ver todas</Link></div>
-        <Resultado consulta={rubros} recurso="las categorías">
+        <Resultado consulta={rubros} recurso="las categorías" esqueleto={<EsqueletoCategorias />}>
           {lista => lista.length ? <ul className="atajos-categorias">{lista.map(c => (
             <li key={c.id}><Link to={`/catalogo?categoriaId=${c.id}`}>
               <span className="circulo-categoria">{grupos.get(c.id)?.[0] && <FotoProducto producto={grupos.get(c.id)[0]} />}</span>
@@ -118,7 +119,9 @@ export default function Inicio() {
         </Resultado>
       </section>
 
-      <Resultado consulta={publicaciones} recurso="los productos">
+      <Resultado consulta={publicaciones} recurso="los productos" esqueleto={<section className="panel">
+        <div className="titulo-seccion"><h2>Destacados</h2></div><EsqueletoTarjetas />
+      </section>}>
         {() => <>
           <section className="panel" aria-labelledby="tit-destacados">
             <div className="titulo-seccion"><h2 id="tit-destacados">Destacados</h2><Link to="/catalogo">Ver todos</Link></div>

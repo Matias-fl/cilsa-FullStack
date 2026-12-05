@@ -1,9 +1,11 @@
 import { useCallback } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
+import { Cargando, EsqueletoLista } from '../components/Cargando'
+import ErrorCarga from '../components/ErrorCarga'
 import { FotoProducto, Precio } from '../components/Productos'
 import { useConsulta } from '../hooks/useConsulta'
 import { compra } from '../services/compras'
-import { formatearFecha } from '../utils/formato'
+import { formatearFecha, noEncontrado } from '../utils/formato'
 
 export default function Compra() {
   const { id } = useParams()
@@ -11,12 +13,17 @@ export default function Compra() {
   const consultar = useCallback(signal => compra(id, signal), [id])
   const consulta = useConsulta(consultar)
 
+  if (consulta.error && !noEncontrado(consulta.error)) {
+    return <ErrorCarga error={consulta.error} recurso="la compra" onReintentar={consulta.reintentar} />
+  }
   if (consulta.error) return <div className="panel estado" role="alert">
     <h1>No encontramos esta compra</h1>
     <p>Puede que no exista o que se haya hecho desde otro navegador.</p>
     <Link className="boton-secundario" to="/compras">Ver mis compras</Link>
   </div>
-  if (!consulta.datos) return <p className="estado" role="status">Cargando la compra…</p>
+  if (!consulta.datos) return <Cargando recurso="la compra">
+    <section className="panel"><EsqueletoLista cantidad={2} /></section>
+  </Cargando>
 
   const { detalles, totalCentavos, fecha } = consulta.datos
   return (

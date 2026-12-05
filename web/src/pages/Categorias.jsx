@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { EsqueletoLista } from '../components/Cargando'
 import Resultado from '../components/Resultado'
 import { useConsulta } from '../hooks/useConsulta'
 import { categorias } from '../services/categorias'
@@ -9,7 +10,7 @@ export default function Categorias() {
   return (
     <section className="panel">
       <div className="titulo-seccion"><h1>Categorías</h1></div>
-      <Resultado consulta={consulta} recurso="las categorías">
+      <Resultado consulta={consulta} recurso="las categorías" esqueleto={<EsqueletoLista cantidad={6} />}>
         {items => items.length ? (
           <ul className="lista-categorias">
             {items.map(({ id, nombre }) => (
