@@ -18,3 +18,11 @@ export function mapearCategoriaADTO(categoria) {
     nombre: categoria.nombre,
   }
 }
+
+export function mapearFiltrosDisponiblesADTO({ categorias, precios, conStock }) {
+  return {
+    categorias: categorias.map(({ id, nombre, cantidad }) => ({ id, nombre, cantidad })),
+    precios: precios.map(({ desdeCentavos, hastaCentavos, cantidad }) => ({ desdeCentavos, hastaCentavos, cantidad })),
+    conStock,
+  }
+}
