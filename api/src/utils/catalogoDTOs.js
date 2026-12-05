@@ -3,6 +3,7 @@ export function mapearProductoADTO(producto) {
     id: producto.id,
     codigo: producto.codigo,
     vendedorId: producto.vendedorId,
+    vendedorNombre: producto.vendedorNombre,
     nombre: producto.nombre,
     descripcion: producto.descripcion,
     categoriaId: producto.categoriaId,

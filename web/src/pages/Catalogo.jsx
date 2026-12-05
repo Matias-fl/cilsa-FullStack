@@ -68,7 +68,7 @@ function FilaProducto({ item }) {
         <span className="foto-producto"><FotoProducto producto={item} /></span>
         <span className="fila-datos">
           <span className="fila-nombre">{item.nombre}</span>
-          <span className="texto-apagado">Vendedor {item.vendedorId}</span>
+          <span className="texto-apagado">{item.vendedorNombre}</span>
           <strong className="precio"><Precio centavos={item.precioCentavos} /></strong>
           {item.stock > 0 ? <>
             <Cuotas centavos={item.precioCentavos} />

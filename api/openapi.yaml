@@ -593,7 +593,7 @@ components:
           example: Tecnología
     Producto:
       type: object
-      required: [id, codigo, vendedorId, nombre, descripcion, categoriaId, imagenUrl, precioCentavos, stock]
+      required: [id, codigo, vendedorId, vendedorNombre, nombre, descripcion, categoriaId, imagenUrl, precioCentavos, stock]
       properties:
         id:
           $ref: '#/components/schemas/Id'
@@ -602,6 +602,10 @@ components:
           example: TEC-001
         vendedorId:
           $ref: '#/components/schemas/Id'
+        vendedorNombre:
+          type: string
+          description: Nombre del usuario que publica el producto.
+          example: Emily Johnson
         nombre:
           type: string
           example: Teclado compacto

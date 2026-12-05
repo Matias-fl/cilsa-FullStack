@@ -99,7 +99,7 @@ function Compra({ item, mejorPrecio, hayOtras }) {
       {estado.mensaje && <p className="aviso aviso-exito" role="status">{estado.mensaje} <Link to="/carrito">Ver carrito</Link></p>}
       {estado.error && <p className="aviso aviso-error" role="alert">{estado.error}</p>}
       <ul className="garantias">
-        <li>Vendido por <strong>Vendedor {item.vendedorId}</strong></li>
+        <li>Vendido por <strong>{item.vendedorNombre}</strong></li>
         {item.precioCentavos >= 300 && <li>Pagás en 3 cuotas sin interés</li>}
         <li>Compra ficticia: no se realizan cobros</li>
       </ul>
@@ -131,7 +131,7 @@ function Ofertas({ ofertas, actualId }) {
                   </span>
                   <strong className="precio"><Precio centavos={o.precioCentavos} /></strong>
                   <Cuotas centavos={o.precioCentavos} />
-                  <span className="oferta-vendedor">Vendedor {o.vendedorId}</span>
+                  <span className="oferta-vendedor">{o.vendedorNombre}</span>
                   {o.stock > 0
                     ? <span className="texto-apagado">{o.stock} disponibles</span>
                     : <span className="etiqueta-agotado">Agotado</span>}
@@ -202,7 +202,7 @@ function Ficha({ item }) {
         <FotoConZoom item={item} />
         <div className="ficha-info">
           <div className="ficha-encabezado">
-            <span className="texto-apagado">{nombreRubro ?? 'Producto'} · Vendedor {item.vendedorId}</span>
+            <span className="texto-apagado">{nombreRubro ?? 'Producto'} · {item.vendedorNombre}</span>
             <Compartir />
           </div>
           <h1>{item.nombre}</h1>
@@ -221,7 +221,7 @@ function Ficha({ item }) {
             <tbody>
               <tr><th scope="row">Código</th><td>{item.codigo}</td></tr>
               {nombreRubro && <tr><th scope="row">Categoría</th><td>{nombreRubro}</td></tr>}
-              <tr><th scope="row">Vendedor</th><td>Vendedor {item.vendedorId}</td></tr>
+              <tr><th scope="row">Vendedor</th><td>{item.vendedorNombre}</td></tr>
               <tr><th scope="row">Stock</th><td>{item.stock > 0 ? `${item.stock} unidades` : 'Agotado'}</td></tr>
               {ofertas.length > 1 && <tr><th scope="row">Publicaciones</th><td>{ofertas.length} vendedores ofrecen este artículo</td></tr>}
             </tbody>

@@ -2,7 +2,9 @@ import type { Pool } from 'pg'
 import type { Producto } from '../model.js'
 
 export const columnasProducto = `
-  id, codigo, vendedor_id AS "vendedorId", nombre, descripcion,
+  id, codigo, vendedor_id AS "vendedorId",
+  (SELECT vendedor.nombre FROM public.usuarios AS vendedor WHERE vendedor.id = vendedor_id) AS "vendedorNombre",
+  nombre, descripcion,
   categoria_id AS "categoriaId",
   imagen_url AS "imagenUrl",
   precio_centavos AS "precioCentavos", stock
