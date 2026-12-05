@@ -1,0 +1,17 @@
+*{box-sizing:border-box}
+:root{font-family:Inter,system-ui,sans-serif;color:#151515;background:#f6f2eb}
+body{margin:0}a{color:inherit}.ancho{width:min(1180px,92%);margin:auto}header{background:#151515;color:#eee3cc}
+.barra,.titulo{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}.barra{padding:1rem 0}.marca{font-size:1.6rem;text-decoration:none}
+.portada{margin:1.4rem 0 2rem;background:#eee3cc;display:grid;grid-template-columns:1fr 1fr;border-radius:1rem;overflow:hidden}
+.portada>div:first-child{padding:clamp(1.5rem,4vw,4rem)}h1{font-size:clamp(2.7rem,6vw,5.4rem);line-height:.98;letter-spacing:-.065em;margin:0 0 1.5rem}
+.accion{display:inline-block;background:#00c2b5;border-radius:.5rem;text-decoration:none;font-weight:700;padding:.85rem 1.1rem}
+.foto-portada{min-height:14rem;display:grid;place-items:center;background:radial-gradient(circle at 65% 50%,#00c2b5 0 40%,transparent 40.5%)}
+.foto-portada img{height:clamp(12rem,20vw,17rem);max-width:90%;object-fit:contain;mix-blend-mode:multiply}
+h2{letter-spacing:-.04em;font-size:clamp(1.5rem,3vw,2rem)}label{font-size:.9rem}input,button{font:inherit;padding:.65rem .9rem;border:1px solid #a79f90;border-radius:.5rem;background:white}
+#categorias{display:flex;flex-wrap:wrap;gap:.4rem}button{cursor:pointer}button[aria-pressed=true]{background:#151515;color:#eee3cc}
+#estado{color:#514a41;font-size:.9rem}ul{list-style:none;padding:0;margin:1rem 0 3rem;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(205px,100%),1fr));gap:.9rem}
+li{background:white;border-radius:.75rem;padding:1rem;display:grid;align-content:start;gap:.5rem}
+li img,.sin-foto{width:100%;height:10rem;object-fit:contain;margin-bottom:.6rem}.sin-foto{display:grid;place-items:center;color:#665d50}
+li strong{font-size:1.3rem}li h3{font-size:1rem;font-weight:550;line-height:1.35;margin:0}li small{color:#544d43}
+:focus-visible{outline:3px solid #147568;outline-offset:3px}
+@media(max-width:550px){.portada{grid-template-columns:1.15fr 1fr}.portada>div:first-child{padding:1rem}.foto-portada{min-height:10rem}.foto-portada img{height:9rem}.accion{font-size:.85rem}ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}li{padding:.65rem}li img,.sin-foto{height:7rem}.titulo{gap:0;margin-bottom:.75rem}input{max-width:72vw}}

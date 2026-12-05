@@ -1,5 +1,5 @@
-import { CarritoVacioError, StockInsuficienteError } from '../errors.js'
-import type { Compra } from '../model.js'
+import { CarritoVacioError, CompraNoEncontradaError, StockInsuficienteError } from '../errors.js'
+import type { Compra, LineaCompra } from '../model.js'
 import type { CompraRepository } from '../repositories/CompraRepository.js'
 
 export class CompraService {
@@ -7,6 +7,12 @@ export class CompraService {
 
   async listar(sesionId?: string): Promise<Compra[]> {
     return sesionId ? this.repositorio.listarPorCarrito(sesionId) : []
+  }
+
+  async obtener(sesionId: string | undefined, compraId: number): Promise<Compra> {
+    const compra = sesionId ? await this.repositorio.buscarPorId(sesionId, compraId) : undefined
+    if (compra === undefined) throw new CompraNoEncontradaError(compraId)
+    return compra
   }
 
   async confirmar(sesionId?: string): Promise<Compra> {
@@ -20,15 +26,15 @@ export class CompraService {
         throw new StockInsuficienteError('El stock disponible ya no alcanza para confirmar la compra.')
       }
 
-      const detalles = items.map(({ producto, cantidad }) => ({
+      const detalles: LineaCompra[] = items.map(({ producto, cantidad }) => ({
         productoId: producto.id,
+        nombre: producto.nombre,
+        imagenUrl: producto.imagenUrl,
         cantidad,
         precioUnitarioCentavos: producto.precioCentavos,
+        subtotalCentavos: BigInt(producto.precioCentavos) * BigInt(cantidad),
       }))
-      const total = detalles.reduce(
-        (suma, detalle) => suma + BigInt(detalle.precioUnitarioCentavos) * BigInt(detalle.cantidad),
-        0n
-      )
+      const total = detalles.reduce((suma, detalle) => suma + detalle.subtotalCentavos, 0n)
 
       const compra = await compras.guardar(sesionId, total, detalles)
       await compras.descontarStock(detalles)

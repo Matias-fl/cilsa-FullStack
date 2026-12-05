@@ -1,5 +1,6 @@
 import {
   CarritoVacioError,
+  CompraNoEncontradaError,
   CredencialesInvalidasError,
   EmailEnUsoError,
   ItemCarritoNoEncontradoError,
@@ -26,6 +27,10 @@ export function manejarError(error, _req, res, next) {
 
   if (error instanceof ItemCarritoNoEncontradoError) {
     return res.status(404).json({ codigo: 'ITEM_NO_ENCONTRADO', mensaje: error.message })
+  }
+
+  if (error instanceof CompraNoEncontradaError) {
+    return res.status(404).json({ codigo: 'COMPRA_NO_ENCONTRADA', mensaje: error.message })
   }
 
   if (error instanceof StockInsuficienteError) {

@@ -2,7 +2,7 @@
 
 ## Catálogo
 
-Creá una base vacía de PostgreSQL y ejecutá los archivos de `backend/database/migrations` y después los de `backend/database/seeds`, en orden numérico. Si ya cargaste el catálogo de ejemplo, ejecutá la migración `003_crear_categorias.sql` y el seed `004_categorias_catalogo.sql`.
+En una base vacía ejecutá las migraciones de `backend/database/migrations` en orden y luego únicamente `backend/database/seeds/006_mercadolibre_model.sql`. Los seeds 001 a 005 pertenecen al catálogo de demostración anterior.
 
 Configurá `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER` y `PGPASSWORD` en `api/.env`. Desde la raíz del proyecto, ejecutá estos comandos con Node.js 24.
 
@@ -14,11 +14,13 @@ npm start --prefix api
 
 | Endpoint | Ejemplo |
 | --- | --- |
-| Listar productos | `GET http://localhost:3000/api/productos?q=teclado&categoriaId=1` |
+| Listar productos | `GET http://localhost:3000/api/productos?q=teclado&categoriaId=1&pagina=1&porPagina=24` |
 | Consultar un producto | `GET http://localhost:3000/api/productos/1` |
 | Listar categorías | `GET http://localhost:3000/api/categorias` |
 
-Usá el ID devuelto por `/api/categorias` para filtrar por una categoría. El contrato está en [api/openapi.yaml](api/openapi.yaml).
+Usá el ID devuelto por `/api/categorias` para filtrar por una categoría. El listado está paginado: devuelve `{ items, pagina, porPagina, total, totalPaginas }`, con 24 productos por página por defecto y hasta 100 con `porPagina`. El contrato está en [api/openapi.yaml](api/openapi.yaml).
+
+La carga usa los 65 usuarios, las 22 categorías y las 1.300 publicaciones de InitSystem. Incluye también la única referencia de products.ts que el sorteo original omitía. Los precios se guardan en centavos. Repetir el seed conserva las existencias y las credenciales de las cuentas ya importadas.
 
 ## Registro e inicio de sesión
 
@@ -58,5 +60,8 @@ Si la base ya existe, aplicá `backend/database/migrations/006_vincular_compras_
 | --- | --- |
 | `POST /api/compras` | Confirma la compra ficticia con la cookie del carrito, sin cuerpo. Devuelve `201` con el detalle. |
 | `GET /api/compras` | Lista las compras de la sesión actual, de la más reciente a la más antigua. |
+| `GET /api/compras/1` | Devuelve el comprobante de una compra de la sesión actual. Si no existe o es de otra sesión, responde `404 COMPRA_NO_ENCONTRADA`. |
+
+Cada renglón del detalle trae `productoId`, `nombre`, `imagenUrl`, `cantidad`, `precioUnitarioCentavos` y `subtotalCentavos`, así el frontend puede mostrar el resumen sin pedir cada producto.
 
 La confirmación guarda los precios unitarios del momento, descuenta el stock y vacía el carrito en una sola transacción. Usá la misma cookie `cilsa_carrito` para consultar el historial después de comprar.

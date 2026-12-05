@@ -1,5 +1,5 @@
 import { mapearProductoADTO } from '../utils/catalogoDTOs.js'
-import { validarFiltros, validarId } from '../validators/catalogoValidator.js'
+import { validarFiltros, validarId, validarPaginacion } from '../validators/catalogoValidator.js'
 
 export default class ProductoController {
   #catalogo
@@ -10,8 +10,15 @@ export default class ProductoController {
 
   async listarProductos(req, res) {
     const filtros = validarFiltros(req.query)
-    const productos = await this.#catalogo.listarProductos(filtros)
-    res.json(productos.map(mapearProductoADTO))
+    const paginacion = validarPaginacion(req.query)
+    const { productos, total } = await this.#catalogo.listarProductos(filtros, paginacion)
+    res.json({
+      items: productos.map(mapearProductoADTO),
+      pagina: paginacion.pagina,
+      porPagina: paginacion.porPagina,
+      total,
+      totalPaginas: Math.ceil(total / paginacion.porPagina),
+    })
   }
 
   async obtenerProducto(req, res) {
