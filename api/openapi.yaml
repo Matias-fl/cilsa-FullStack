@@ -106,6 +106,9 @@ paths:
         La búsqueda por nombre y el filtro por categoría se pueden combinar.
         La respuesta está paginada: por defecto devuelve 24 productos por página.
         Si ningún producto coincide con los filtros o la página no existe, `items` viene vacío.
+        `filtrosDisponibles` informa, para la búsqueda actual, las categorías con resultados,
+        tres rangos de precio y cuántos productos tienen stock. Cada grupo se calcula sin su
+        propio filtro, para que la web pueda mostrar las otras opciones.
       parameters:
         - name: q
           in: query
@@ -121,6 +124,35 @@ paths:
           description: ID de la categoría seleccionada.
           schema:
             $ref: '#/components/schemas/Id'
+        - name: precioMinCentavos
+          in: query
+          required: false
+          description: Precio mínimo, inclusive, en centavos.
+          schema:
+            type: integer
+            minimum: 0
+        - name: precioMaxCentavos
+          in: query
+          required: false
+          description: Precio máximo, inclusive, en centavos. No puede ser menor que el mínimo.
+          schema:
+            type: integer
+            minimum: 0
+        - name: conStock
+          in: query
+          required: false
+          description: Si es `true`, devuelve solo productos con stock.
+          schema:
+            type: boolean
+            default: false
+        - name: orden
+          in: query
+          required: false
+          description: Orden de los resultados.
+          schema:
+            type: string
+            enum: [relevancia, menor-precio, mayor-precio]
+            default: relevancia
         - name: pagina
           in: query
           required: false
@@ -138,7 +170,7 @@ paths:
             default: 24
       responses:
         '200':
-          description: Una página de productos del catálogo, ordenados por ID ascendente.
+          description: Una página de productos del catálogo, con los filtros disponibles.
           content:
             application/json:
               schema:
@@ -561,7 +593,7 @@ components:
           example: Tecnología
     Producto:
       type: object
-      required: [id, codigo, vendedorId, nombre, descripcion, categoriaId, imagenUrl, precioCentavos, stock]
+      required: [id, codigo, vendedorId, vendedorNombre, nombre, descripcion, categoriaId, imagenUrl, precioCentavos, stock]
       properties:
         id:
           $ref: '#/components/schemas/Id'
@@ -570,6 +602,10 @@ components:
           example: TEC-001
         vendedorId:
           $ref: '#/components/schemas/Id'
+        vendedorNombre:
+          type: string
+          description: Nombre del usuario que publica el producto.
+          example: Emily Johnson
         nombre:
           type: string
           example: Teclado compacto
@@ -619,6 +655,53 @@ components:
           type: integer
           minimum: 0
           example: 55
+        filtrosDisponibles:
+          $ref: '#/components/schemas/FiltrosDisponibles'
+    FiltrosDisponibles:
+      type: object
+      required: [categorias, precios, conStock]
+      properties:
+        categorias:
+          type: array
+          description: Categorías con resultados para la búsqueda, de la que tiene más a la que tiene menos.
+          items:
+            type: object
+            required: [id, nombre, cantidad]
+            properties:
+              id:
+                $ref: '#/components/schemas/Id'
+              nombre:
+                type: string
+                example: watches
+              cantidad:
+                type: integer
+                minimum: 1
+                example: 24
+        precios:
+          type: array
+          description: |
+            Hasta tres rangos calculados sobre los resultados. `desdeCentavos` es exclusivo
+            (más de) y `hastaCentavos` es inclusivo. Para filtrar por un rango, enviá
+            `precioMinCentavos = desdeCentavos + 1` y `precioMaxCentavos = hastaCentavos`.
+          items:
+            type: object
+            required: [cantidad]
+            properties:
+              desdeCentavos:
+                type: integer
+                example: 25000
+              hastaCentavos:
+                type: integer
+                example: 71000
+              cantidad:
+                type: integer
+                minimum: 1
+                example: 9
+        conStock:
+          type: integer
+          minimum: 0
+          description: Cantidad de resultados con stock disponible.
+          example: 29
     AgregarItem:
       type: object
       additionalProperties: false

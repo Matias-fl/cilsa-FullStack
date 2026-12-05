@@ -9,7 +9,7 @@ export function useConsulta(consultar) {
     function actualizar(datos, error) {
       if (!controller.signal.aborted) setResultado({ consultar, intento, datos, error })
     }
-    consultar(controller.signal).then(datos => actualizar(datos, false)).catch(() => actualizar(null, true))
+    consultar(controller.signal).then(datos => actualizar(datos, false)).catch(error => actualizar(null, error ?? true))
     return () => controller.abort()
   }, [consultar, intento])
 

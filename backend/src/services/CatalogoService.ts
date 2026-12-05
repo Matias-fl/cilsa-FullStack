@@ -3,6 +3,8 @@ import type { Categoria, Producto } from '../model.js'
 import type { CategoriaRepository } from '../repositories/CategoriaRepository.js'
 import type {
   FiltrosCatalogo,
+  FiltrosDisponibles,
+  OrdenCatalogo,
   PaginaProductos,
   Paginacion,
   ProductoRepository,
@@ -14,8 +16,16 @@ export class CatalogoService {
     private readonly categorias: CategoriaRepository
   ) {}
 
-  listarProductos(filtros: FiltrosCatalogo, paginacion: Paginacion): Promise<PaginaProductos> {
-    return this.productos.listar(filtros, paginacion)
+  async listarProductos(
+    filtros: FiltrosCatalogo,
+    paginacion: Paginacion,
+    orden?: OrdenCatalogo
+  ): Promise<PaginaProductos & { filtrosDisponibles: FiltrosDisponibles }> {
+    const [pagina, filtrosDisponibles] = await Promise.all([
+      this.productos.listar(filtros, paginacion, orden),
+      this.productos.filtrosDisponibles(filtros),
+    ])
+    return { ...pagina, filtrosDisponibles }
   }
 
   listarCategorias(): Promise<Categoria[]> {

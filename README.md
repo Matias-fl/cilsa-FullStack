@@ -18,7 +18,7 @@ npm start --prefix api
 | Consultar un producto | `GET http://localhost:3000/api/productos/1` |
 | Listar categorías | `GET http://localhost:3000/api/categorias` |
 
-Usá el ID devuelto por `/api/categorias` para filtrar por una categoría. El listado está paginado: devuelve `{ items, pagina, porPagina, total, totalPaginas }`, con 24 productos por página por defecto y hasta 100 con `porPagina`. El contrato está en [api/openapi.yaml](api/openapi.yaml).
+Usá el ID devuelto por `/api/categorias` para filtrar por una categoría. El listado está paginado: devuelve `{ items, pagina, porPagina, total, totalPaginas, filtrosDisponibles }`, con 24 productos por página por defecto y hasta 100 con `porPagina`. También acepta `precioMinCentavos`, `precioMaxCentavos`, `conStock=true` y `orden` (`relevancia`, `menor-precio` o `mayor-precio`); `filtrosDisponibles` trae las categorías con resultados, tres rangos de precio y la cantidad con stock. El contrato está en [api/openapi.yaml](api/openapi.yaml).
 
 La carga usa los 65 usuarios, las 22 categorías y las 1.300 publicaciones de InitSystem. Incluye también la única referencia de products.ts que el sorteo original omitía. Los precios se guardan en centavos. Repetir el seed conserva las existencias y las credenciales de las cuentas ya importadas.
 

@@ -14,6 +14,7 @@ export type Producto = {
   id: number
   codigo: string
   vendedorId: Usuario['id']
+  vendedorNombre: Usuario['nombre']
   nombre: string
   descripcion: string
   categoriaId: Categoria['id'] | null
