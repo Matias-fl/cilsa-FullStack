@@ -74,7 +74,8 @@
   "scripts": {
     "prestart": "npm run build --prefix ../backend",
     "start": "node --env-file-if-exists=.env src/app.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test",
+    "pretest": "npm run build --prefix ../backend"
   },
   "keywords": [],
   "author": "",
