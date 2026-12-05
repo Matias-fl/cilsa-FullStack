@@ -1,7 +1,7 @@
 import api from './api.js'
 
-export function productos({ q, categoriaId, pagina, porPagina } = {}, signal) {
-  const params = { q: q?.trim() || undefined, categoriaId, pagina, porPagina }
+export function productos({ q, categoriaId, precioMinCentavos, precioMaxCentavos, conStock, orden, pagina, porPagina } = {}, signal) {
+  const params = { q: q?.trim() || undefined, categoriaId, precioMinCentavos, precioMaxCentavos, conStock, orden, pagina, porPagina }
   return api.get('/productos', { params, signal }).then(({ data }) => data)
 }
 
