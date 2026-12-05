@@ -4,7 +4,7 @@ import { CarritoContexto } from './carritoContexto'
 
 export default function CarritoProvider({ children }) {
   const [carrito, setCarrito] = useState(null)
-  const [error, setError] = useState(false)
+  const [error, setError] = useState(null)
   const [intento, setIntento] = useState(0)
 
   useEffect(() => {
@@ -12,10 +12,10 @@ export default function CarritoProvider({ children }) {
     obtenerCarrito(controller.signal)
       .then(datos => {
         setCarrito(datos)
-        setError(false)
+        setError(null)
       })
-      .catch(() => {
-        if (!controller.signal.aborted) setError(true)
+      .catch(e => {
+        if (!controller.signal.aborted) setError(e)
       })
     return () => controller.abort()
   }, [intento])
@@ -34,7 +34,16 @@ export default function CarritoProvider({ children }) {
     agregar: (productoId, cantidad) => actualizar(() => agregarItem(productoId, cantidad)),
     cambiar: (productoId, cantidad) => actualizar(() => cambiarCantidad(productoId, cantidad)),
     quitar: productoId => actualizar(() => quitarItem(productoId)),
-    vaciar: () => setCarrito({ items: [], totalCentavos: 0 }),
+    // Quita todos los productos en el servidor y vuelve a leer el carrito para mostrar su estado real.
+    vaciar: async () => {
+      const ids = carrito?.items.map(item => item.producto.id) ?? []
+      await Promise.allSettled(ids.map(id => quitarItem(id)))
+      const datos = await obtenerCarrito()
+      setCarrito(datos)
+      if (datos.items.length) throw new Error('No se pudieron quitar todos los productos. Probá de nuevo.')
+    },
+    // Después de confirmar una compra la API ya vació el carrito: solo se actualiza la vista.
+    limpiar: () => setCarrito({ items: [], totalCentavos: 0 }),
   }), [carrito, error, actualizar])
 
   return <CarritoContexto.Provider value={valor}>{children}</CarritoContexto.Provider>
