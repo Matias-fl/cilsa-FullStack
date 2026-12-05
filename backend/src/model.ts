@@ -31,9 +31,13 @@ export type Compra = {
   id: number
   fecha: Date
   totalCentavos: bigint
-  detalles: DetalleCompra[]
+  detalles: LineaCompra[]
 }
 
 export type DetalleCompra = ItemCarrito & {
   precioUnitarioCentavos: number
+}
+
+export type LineaCompra = DetalleCompra & Pick<Producto, 'nombre' | 'imagenUrl'> & {
+  subtotalCentavos: bigint
 }

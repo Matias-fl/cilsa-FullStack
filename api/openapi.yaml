@@ -575,14 +575,29 @@ components:
           $ref: '#/components/schemas/Centavos'
     DetalleCompra:
       type: object
-      required: [productoId, cantidad, precioUnitarioCentavos]
+      required: [productoId, nombre, imagenUrl, cantidad, precioUnitarioCentavos, subtotalCentavos]
       properties:
         productoId:
           $ref: '#/components/schemas/Id'
+        nombre:
+          type: string
+          description: Nombre del producto comprado.
+          example: Teclado compacto
+        imagenUrl:
+          type: string
+          format: uri
+          nullable: true
+          description: Foto del producto comprado. Es nula si el producto no tiene imagen.
         cantidad:
           $ref: '#/components/schemas/Cantidad'
         precioUnitarioCentavos:
-          $ref: '#/components/schemas/Centavos'
+          description: Precio de una unidad al momento de la compra.
+          allOf:
+            - $ref: '#/components/schemas/Centavos'
+        subtotalCentavos:
+          description: Precio unitario multiplicado por la cantidad.
+          allOf:
+            - $ref: '#/components/schemas/Centavos'
     Compra:
       type: object
       required: [id, fecha, totalCentavos, detalles]
