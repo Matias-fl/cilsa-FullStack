@@ -6,6 +6,7 @@ import Catalogo from './pages/Catalogo'
 import Categorias from './pages/Categorias'
 import Compra from './pages/Compra'
 import Compras from './pages/Compras'
+import { Ingresar, Registrarse } from './pages/Cuenta'
 import DetalleProducto from './pages/DetalleProducto'
 import Inicio from './pages/Inicio'
 import './App.css'
@@ -32,6 +33,8 @@ export default function App() {
           <Route path="/carrito" element={<Carrito />} />
           <Route path="/compras" element={<Compras />} />
           <Route path="/compras/:id" element={<Compra />} />
+          <Route path="/ingresar" element={<Ingresar />} />
+          <Route path="/registrarse" element={<Registrarse />} />
           <Route path="*" element={<section className="panel estado">
             <h1>Página no encontrada</h1><Link className="boton-primario" to="/">Volver al inicio</Link>
           </section>} />
