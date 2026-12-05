@@ -2,13 +2,14 @@ import { useCallback, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import CarruselHorizontal from '../components/CarruselHorizontal'
 import { Cuotas, FotoProducto, Precio } from '../components/Productos'
+import { EsqueletoFicha } from '../components/Cargando'
 import Resultado from '../components/Resultado'
 import { useCarrito } from '../hooks/useCarrito'
 import { useConsulta } from '../hooks/useConsulta'
 import { categorias } from '../services/categorias'
 import { producto, productos } from '../services/productos'
 import { nombreCategoria } from '../utils/catalogo'
-import { formatearPrecio, mensajeDeError } from '../utils/formato'
+import { formatearPrecio, mensajeDeError, noEncontrado } from '../utils/formato'
 
 const pocasUnidades = 5
 
@@ -235,13 +236,25 @@ function Ficha({ item }) {
   )
 }
 
+function NoDisponible() {
+  return (
+    <section className="panel estado">
+      <h1>Esta publicación no está disponible</h1>
+      <p>Puede que se haya dado de baja o que el enlace esté incompleto.</p>
+      <Link className="boton-primario" to="/catalogo">Ver el catálogo</Link>
+    </section>
+  )
+}
+
 export default function DetalleProducto() {
   const { id } = useParams()
   const consultar = useCallback(signal => producto(id, signal), [id])
   const consulta = useConsulta(consultar)
+  if (noEncontrado(consulta.error)) return <NoDisponible />
   return (
-    <Resultado consulta={consulta} recurso="el producto">
-      {item => <Ficha key={item.id} item={item} />}
+    <Resultado consulta={consulta} recurso="el producto" esqueleto={<EsqueletoFicha />}>
+      {/* Las publicaciones a $0 de la base de ejemplo no se muestran. */}
+      {item => item.precioCentavos > 0 ? <Ficha key={item.id} item={item} /> : <NoDisponible />}
     </Resultado>
   )
 }
