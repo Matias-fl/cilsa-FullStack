@@ -1,4 +1,4 @@
-import { ItemCarritoNoEncontradoError, ProductoNoEncontradoError, StockInsuficienteError } from '../errors.js'
+import { ItemCarritoNoEncontradoError, ProductoNoEncontradoError, StockInsuficienteError, TokenInvalidoError } from '../errors.js'
 import type { CarritoRepository, CarritoTransaccion } from '../repositories/CarritoRepository.js'
 
 type ActualizarCarrito = (carrito: CarritoTransaccion, id: string) => Promise<void>
@@ -47,6 +47,7 @@ export class CarritoService {
   private conCarrito(usuarioId: number, actualizar?: ActualizarCarrito) {
     return this.repositorio.enTransaccion(async carrito => {
       const id = await carrito.bloquearCarrito(usuarioId)
+      if (id === undefined) throw new TokenInvalidoError()
       if (actualizar) await actualizar(carrito, id)
       const items = (await carrito.listarItems(id)).map(({ producto, cantidad }) => ({
         producto,

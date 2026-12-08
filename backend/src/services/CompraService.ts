@@ -1,4 +1,4 @@
-import { CarritoVacioError, CompraNoEncontradaError, StockInsuficienteError } from '../errors.js'
+import { CarritoVacioError, CompraNoEncontradaError, StockInsuficienteError, TokenInvalidoError } from '../errors.js'
 import type { Compra, LineaCompra } from '../model.js'
 import type { CompraRepository } from '../repositories/CompraRepository.js'
 
@@ -18,6 +18,7 @@ export class CompraService {
   confirmar(usuarioId: number): Promise<Compra> {
     return this.repositorio.enTransaccion(async (carrito, compras) => {
       const carritoId = await carrito.bloquearCarrito(usuarioId)
+      if (carritoId === undefined) throw new TokenInvalidoError()
       const items = await carrito.listarItems(carritoId, true)
       if (!items.length) throw new CarritoVacioError()
       if (items.some(({ producto, cantidad }) => cantidad > producto.stock)) {

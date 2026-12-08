@@ -9,18 +9,23 @@ type ItemConProducto = { producto: Producto, cantidad: number }
 export class CarritoTransaccion {
   constructor(private readonly cliente: PoolClient) {}
 
-  /** Devuelve el carrito del usuario, creándolo si no tiene, bloqueado hasta el fin de la transacción. */
-  async bloquearCarrito(usuarioId: number): Promise<string> {
+  /**
+   * Devuelve el carrito del usuario, creándolo si no tiene, bloqueado hasta el fin de la transacción.
+   * Devuelve undefined si el usuario ya no existe (por ejemplo, un token de una base recreada).
+   */
+  async bloquearCarrito(usuarioId: number): Promise<string | undefined> {
     // ON CONFLICT evita que dos pedidos simultáneos creen dos carritos para el mismo usuario.
     await this.cliente.query(
-      'INSERT INTO public.carritos (id, usuario_id) VALUES ($1, $2) ON CONFLICT (usuario_id) DO NOTHING',
+      `INSERT INTO public.carritos (id, usuario_id)
+       SELECT $1, id FROM public.usuarios WHERE id = $2
+       ON CONFLICT (usuario_id) DO NOTHING`,
       [randomUUID(), usuarioId]
     )
     const resultado = await this.cliente.query<{ id: string }>(
       'SELECT id FROM public.carritos WHERE usuario_id = $1 FOR UPDATE',
       [usuarioId]
     )
-    return resultado.rows[0].id
+    return resultado.rows[0]?.id
   }
 
   async buscarCantidad(carritoId: string, productoId: number): Promise<number | undefined> {

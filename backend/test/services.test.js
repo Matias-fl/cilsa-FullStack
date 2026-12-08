@@ -29,7 +29,8 @@ function crearCarritoFalso(productos = [producto(1, 1000, 5), producto(2, 250, 1
   const clave = (c, p) => `${c}:${p}`
   const carrito = {
     items, productos,
-    async bloquearCarrito(usuarioId) { return `c${usuarioId}` },
+    // El usuario 404 no existe: simula un token de una base recreada.
+    async bloquearCarrito(usuarioId) { return usuarioId === 404 ? undefined : `c${usuarioId}` },
     async buscarCantidad(c, p) { return items.get(clave(c, p)) },
     async consultarStock(p) { return productos.find(x => x.id === p)?.stock },
     async guardarCantidad(c, p, cantidad) { items.set(clave(c, p), cantidad) },
@@ -200,6 +201,12 @@ describe('CarritoService', () => {
     await assert.rejects(service.cambiarCantidad(9, 2, 1), ItemCarritoNoEncontradoError)
   })
 
+  it('rechaza con TokenInvalidoError si el usuario del token ya no existe', async () => {
+    const { service } = crear()
+    await assert.rejects(service.obtener(404), TokenInvalidoError)
+    await assert.rejects(service.agregar(404, 1, 1), TokenInvalidoError)
+  })
+
   it('vacía el carrito', async () => {
     const { service } = crear()
     await service.agregar(9, 1, 1)
@@ -251,6 +258,11 @@ describe('CompraService', () => {
     assert.equal(carrito.items.size, 0)
     assert.deepEqual(await service.listar(9), [{ carritoId: 'c9', usuarioId: 9, ...compra }])
     assert.equal((await service.obtener(9, compra.id)).id, compra.id)
+  })
+
+  it('rechaza confirmar si el usuario del token ya no existe', async () => {
+    const { service } = crear()
+    await assert.rejects(service.confirmar(404), TokenInvalidoError)
   })
 
   it('rechaza confirmar con el carrito vacío', async () => {
