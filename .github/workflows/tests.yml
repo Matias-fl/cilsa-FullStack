@@ -10,21 +10,29 @@ jobs:
   tests:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: |
             backend/package-lock.json
             api/package-lock.json
+            web/package-lock.json
 
       - run: npm ci --prefix backend
       - run: npm ci --prefix api
+      - run: npm ci --prefix web
 
       - name: Tests backend
         run: npm test --prefix backend
 
       - name: Tests api
         run: npm test --prefix api
+
+      - name: Lint web
+        run: npm run lint --prefix web
+
+      - name: Build web
+        run: npm run build --prefix web

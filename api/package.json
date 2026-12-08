@@ -75,10 +75,15 @@
     "prestart": "npm run build --prefix ../backend",
     "start": "node --env-file-if-exists=.env src/app.js",
     "test": "node --test",
-    "pretest": "npm run build --prefix ../backend"
+    "pretest": "npm run build --prefix ../backend",
+    "predb:migrate": "npm run build --prefix ../backend",
+    "db:migrate": "node --env-file-if-exists=.env scripts/migrar.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "module"
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  }
 }

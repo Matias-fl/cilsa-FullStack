@@ -62,11 +62,10 @@ async function esperar(respuesta, estado, codigo) {
   return json
 }
 
-describe('web compilada', () => {
-  it('no responde con la web en rutas desconocidas de /api', async () => {
-    const r = await pedir('/inexistente')
-    assert.equal(r.status, 404)
-    assert.doesNotMatch(await r.text(), /id="root"/)
+describe('rutas desconocidas', () => {
+  it('responden 404 en JSON dentro de /api', async () => {
+    await esperar(await pedir('/inexistente'), 404, 'RUTA_NO_ENCONTRADA')
+    await esperar(await pedir('/carrito/items', { method: 'PUT' }), 404, 'RUTA_NO_ENCONTRADA')
   })
 })
 

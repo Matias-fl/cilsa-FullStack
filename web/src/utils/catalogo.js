@@ -11,18 +11,6 @@ export function nombreCategoria(nombre) {
   return nombres[nombre] ?? nombre
 }
 
-export function ofertasPorArticulo(items) {
-  const grupos = new Map()
-  for (const item of items) {
-    const clave = JSON.stringify([item.nombre, item.imagenUrl])
-    if (!grupos.has(clave)) grupos.set(clave, [])
-    grupos.get(clave).push(item)
-  }
-  return [...grupos.values()].map(ofertas => ofertas.sort((a, b) =>
-    Number(b.stock > 0) - Number(a.stock > 0) || a.precioCentavos - b.precioCentavos || a.id - b.id
-  ))
-}
-
 export function articulosPorCategoria(publicaciones) {
   const grupos = new Map()
   const vistos = new Set()

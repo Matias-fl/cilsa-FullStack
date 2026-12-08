@@ -20,5 +20,8 @@
     "typescript": "^7.0.2"
   },
   "types": "dist/index.d.ts",
-  "private": true
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  }
 }

@@ -2,13 +2,12 @@
 
 ## Catálogo
 
-En una base vacía ejecutá las migraciones de `backend/database/migrations` en orden y luego `backend/database/seeds/006_mercadolibre_model.sql`.
-
-Configurá `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER` y `PGPASSWORD` en `api/.env`. Desde la raíz del proyecto, ejecutá estos comandos con Node.js 24.
+Copiá `api/.env.example` como `api/.env` y completá los datos de PostgreSQL y `JWT_SECRET`. Desde la raíz del proyecto, ejecutá estos comandos con Node.js 24 o posterior.
 
 ```sh
 npm ci --prefix backend
 npm install --prefix api
+npm run db:migrate --prefix api
 npm ci --prefix web
 npm run build --prefix web
 npm start --prefix api
@@ -26,13 +25,13 @@ Usá el ID devuelto por `/api/categorias` para filtrar por una categoría. El li
 
 El seed carga 65 usuarios, 22 categorías y 1.301 publicaciones. Los precios se guardan en centavos y todos son mayores que cero. Repetir el seed conserva las existencias y las credenciales de las cuentas ya importadas, y corrige las publicaciones que una carga anterior dejó a $0.
 
-Si la base ya existe, repetí el seed 006 y después aplicá `backend/database/migrations/007_carritos_vencidos_y_precio_positivo.sql`. Esa migración impide precios en $0 y permite borrar carritos vencidos conservando sus compras.
+`npm run db:migrate` aplica en orden las migraciones de `backend/database/migrations` que falten, las anota en la tabla `migraciones` y después carga los seeds. Se puede repetir sin riesgo. En una base armada a mano, reconoce las migraciones que ya estaban aplicadas y, si quedan publicaciones a $0, carga el seed antes de la migración `007`, que impide esos precios y permite borrar carritos vencidos conservando sus compras.
 
 ## Registro e inicio de sesión
 
-Si la base ya existe, aplicá `backend/database/migrations/004_agregar_credenciales_usuarios.sql` después de las migraciones anteriores. Los vendedores de ejemplo conservan sus productos y quedan sin credenciales de acceso.
+Los vendedores de ejemplo conservan sus productos y quedan sin credenciales de acceso.
 
-Agregá `JWT_SECRET` a `api/.env`. Generá un valor para esa variable con este comando.
+Generá el valor de `JWT_SECRET` en `api/.env` con este comando.
 
 ```sh
 node --input-type=module -e "import { randomBytes } from 'node:crypto'; console.log(randomBytes(32).toString('hex'))"
@@ -49,7 +48,7 @@ En ambos casos, el perfil viene en el cuerpo y el JWT en el encabezado `Authoriz
 
 ## Carrito
 
-Si la base ya existe, aplicá `backend/database/migrations/005_crear_carritos.sql`. En Postman, usá el mismo host para todas las peticiones para que se conserve la cookie `cilsa_carrito`, que identifica el carrito durante 30 días. Cada vez que se crea un carrito nuevo, la API borra los vencidos.
+En Postman, usá el mismo host para todas las peticiones para que se conserve la cookie `cilsa_carrito`, que identifica el carrito durante 30 días. Cada vez que se crea un carrito nuevo, la API borra los vencidos.
 
 | Endpoint | Cuerpo JSON | Acción |
 | --- | --- | --- |
@@ -62,8 +61,6 @@ Si la base ya existe, aplicá `backend/database/migrations/005_crear_carritos.sq
 Cada operación exitosa devuelve el carrito con los subtotales y el total en centavos. Si la cantidad supera el stock actual, la API devuelve `409 STOCK_INSUFICIENTE`.
 
 ## Compras
-
-Si la base ya existe, aplicá `backend/database/migrations/006_vincular_compras_con_carritos.sql`.
 
 | Endpoint | Acción |
 | --- | --- |
