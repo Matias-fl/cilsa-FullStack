@@ -12,6 +12,10 @@ export function cambiarCantidad(productoId, cantidad) {
   return api.patch(`/carrito/items/${productoId}`, { cantidad }).then(({ data }) => data)
 }
 
+export function vaciarCarrito() {
+  return api.delete('/carrito').then(({ data }) => data)
+}
+
 export function quitarItem(productoId) {
   return api.delete(`/carrito/items/${productoId}`).then(({ data }) => data)
 }

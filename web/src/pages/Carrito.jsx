@@ -96,7 +96,7 @@ export default function Carrito() {
     try {
       await vaciar()
     } catch (e) {
-      setAviso({ mensaje: e.isAxiosError ? mensajeDeError(e) : e.message })
+      setAviso({ mensaje: mensajeDeError(e) })
     } finally {
       setOcupado(false)
       setDialogo(null)

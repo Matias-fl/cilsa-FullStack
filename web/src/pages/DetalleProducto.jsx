@@ -253,8 +253,7 @@ export default function DetalleProducto() {
   if (noEncontrado(consulta.error)) return <NoDisponible />
   return (
     <Resultado consulta={consulta} recurso="el producto" esqueleto={<EsqueletoFicha />}>
-      {/* Las publicaciones a $0 de la base de ejemplo no se muestran. */}
-      {item => item.precioCentavos > 0 ? <Ficha key={item.id} item={item} /> : <NoDisponible />}
+      {item => <Ficha key={item.id} item={item} />}
     </Resultado>
   )
 }
