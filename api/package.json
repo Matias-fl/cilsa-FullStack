@@ -72,7 +72,7 @@
   },
   "devDependencies": {},
   "scripts": {
-    "prestart": "npm run build --prefix ../backend",
+    "prestart": "npm run build --prefix ../backend && node scripts/prepararEnv.js",
     "start": "node --env-file-if-exists=.env src/app.js",
     "test": "node --test",
     "pretest": "npm run build --prefix ../backend",

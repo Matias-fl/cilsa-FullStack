@@ -19,6 +19,7 @@ import CategoriaController from './controllers/CategoriaController.js'
 import CompraController from './controllers/CompraController.js'
 import ProductoController from './controllers/ProductoController.js'
 import TokenController from './controllers/tokenController.js'
+import { autenticar } from './middlewares/autenticar.js'
 import { manejarError } from './middlewares/manejarError.js'
 import authRouter from './routers/authRouter.js'
 import carritoRouter from './routers/carritoRouter.js'
@@ -37,12 +38,12 @@ export default function crearApp(catalogo, auth, tokens, carrito, compras) {
 
   app.use('/api/productos', productoRouter(productoController))
   app.use('/api/categorias', categoriaRouter(categoriaController))
-  app.use('/api/carrito', carritoRouter(carritoController))
-  app.use('/api/compras', compraRouter(compraController))
+  app.use('/api/carrito', carritoRouter(carritoController, autenticar(tokens)))
+  app.use('/api/compras', compraRouter(compraController, autenticar(tokens)))
   app.use('/api', authRouter(authController))
   app.use('/api', (_req, res) => res.status(404).json({ codigo: 'RUTA_NO_ENCONTRADA', mensaje: 'La ruta no existe.' }))
 
-  // Sirve la web compilada desde el mismo origen: así no hace falta CORS y la cookie del carrito llega a /api.
+  // Sirve la web compilada desde el mismo origen: así no hace falta CORS.
   const web = fileURLToPath(new URL('../../web/dist', import.meta.url))
   app.use(express.static(web))
   app.get('/{*ruta}', (_req, res, next) => res.sendFile('index.html', { root: web }, error => error && next()))

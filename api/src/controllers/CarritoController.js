@@ -1,53 +1,38 @@
 import { mapearCarritoADTO } from '../utils/carritoDTOs.js'
-import { leerSesionCarrito, nombreCookieCarrito } from '../utils/sesionCarrito.js'
 import { validarAgregarItem, validarCambioCantidad } from '../validators/carritoValidator.js'
 import { validarId } from '../validators/catalogoValidator.js'
 
+// req.usuarioId lo deja el middleware autenticar: cada usuario tiene un único carrito.
 export default class CarritoController {
   constructor(carrito) {
     this.carrito = carrito
   }
 
   async obtenerCarrito(req, res) {
-    const resultado = await this.carrito.obtener(leerSesionCarrito(req))
-    this.responder(req, res, resultado)
+    this.responder(res, await this.carrito.obtener(req.usuarioId))
   }
 
   async agregarItem(req, res) {
     const { productoId, cantidad } = validarAgregarItem(req.body)
-    const resultado = await this.carrito.agregar(leerSesionCarrito(req), productoId, cantidad)
-    this.responder(req, res, resultado)
+    this.responder(res, await this.carrito.agregar(req.usuarioId, productoId, cantidad))
   }
 
   async cambiarCantidad(req, res) {
     const productoId = validarId(req.params.productoId, 'productoId')
     const cantidad = validarCambioCantidad(req.body)
-    const resultado = await this.carrito.cambiarCantidad(leerSesionCarrito(req), productoId, cantidad)
-    this.responder(req, res, resultado)
+    this.responder(res, await this.carrito.cambiarCantidad(req.usuarioId, productoId, cantidad))
   }
 
   async quitarItem(req, res) {
     const productoId = validarId(req.params.productoId, 'productoId')
-    const resultado = await this.carrito.quitar(leerSesionCarrito(req), productoId)
-    this.responder(req, res, resultado)
+    this.responder(res, await this.carrito.quitar(req.usuarioId, productoId))
   }
 
   async vaciar(req, res) {
-    const resultado = await this.carrito.vaciar(leerSesionCarrito(req))
-    this.responder(req, res, resultado)
+    this.responder(res, await this.carrito.vaciar(req.usuarioId))
   }
 
-  responder(req, res, resultado) {
-    if (resultado.sesionNueva) {
-      const { id, expiraEn } = resultado.sesionNueva
-      res.cookie(nombreCookieCarrito, id, {
-        path: '/api',
-        httpOnly: true,
-        secure: req.secure,
-        sameSite: 'lax',
-        expires: expiraEn,
-      })
-    }
+  responder(res, resultado) {
     res.set('Cache-Control', 'no-store').json(mapearCarritoADTO(resultado))
   }
 }

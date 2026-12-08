@@ -8,6 +8,7 @@ import {
   ItemCarritoNoEncontradoError,
   ProductoNoEncontradoError,
   StockInsuficienteError,
+  TokenInvalidoError,
 } from '../../backend/dist/index.js'
 import crearApp from '../src/app.js'
 
@@ -15,8 +16,7 @@ const producto = {
   id: 1, codigo: 'P1', vendedorId: 1, vendedorNombre: 'V', nombre: 'Mate', descripcion: 'd',
   categoriaId: 2, imagenUrl: null, precioCentavos: 1500, stock: 3,
 }
-const sesion = '11111111-1111-4111-8111-111111111111'
-const cookieSesion = { Cookie: `cilsa_carrito=${sesion}` }
+const conToken = { Authorization: 'Bearer token-5' }
 const carritoConItem = { items: [{ producto, cantidad: 2, subtotalCentavos: 3000n }], totalCentavos: 3000n }
 
 // Cada test reemplaza los métodos que necesita; las llamadas quedan registradas.
@@ -37,7 +37,10 @@ let servidor
 let base
 before(async () => {
   const delegar = clave => new Proxy({}, { get: (_, n) => (...a) => servicios[clave][n](...a) })
-  const tokens = { generarToken: id => `token-${id}` }
+  const tokens = {
+    generarToken: id => `token-${id}`,
+    verificarToken: token => { if (token === 'token-5') return 5; throw new TokenInvalidoError() },
+  }
   const app = crearApp(delegar('catalogo'), delegar('auth'), tokens, delegar('carrito'), delegar('compras'))
   servidor = app.listen(0)
   await new Promise(r => servidor.once('listening', r))
@@ -65,7 +68,8 @@ async function esperar(respuesta, estado, codigo) {
 describe('rutas desconocidas', () => {
   it('responden 404 en JSON dentro de /api', async () => {
     await esperar(await pedir('/inexistente'), 404, 'RUTA_NO_ENCONTRADA')
-    await esperar(await pedir('/carrito/items', { method: 'PUT' }), 404, 'RUTA_NO_ENCONTRADA')
+    await esperar(await pedir('/productos', { method: 'PUT' }), 404, 'RUTA_NO_ENCONTRADA')
+    await esperar(await pedir('/carrito/items', { method: 'PUT', headers: conToken }), 404, 'RUTA_NO_ENCONTRADA')
   })
 })
 
@@ -136,43 +140,40 @@ describe('auth', () => {
 })
 
 describe('carrito', () => {
-  it('GET /carrito sin cookie crea sesión y setea cookie httpOnly', async () => {
-    const expiraEn = new Date(Date.now() + 60_000)
-    servicios.carrito = falso({ obtener: () => ({ sesionNueva: { id: sesion, expiraEn }, items: [], totalCentavos: 0n }) })
-    const r = await pedir('/carrito')
-    const cookie = r.headers.get('set-cookie')
-    assert.match(cookie, new RegExp(`^cilsa_carrito=${sesion}`))
-    assert.match(cookie, /HttpOnly/)
-    assert.match(cookie, /Path=\/api/)
-    assert.match(cookie, /SameSite=Lax/)
-    assert.equal(r.headers.get('cache-control'), 'no-store')
-    assert.deepEqual(await esperar(r, 200), { items: [], totalCentavos: 0 })
-    assert.equal(llamadas[0][1], undefined)
+  it('exige un JWT válido en todas las rutas y no llama al servicio sin él', async () => {
+    for (const [ruta, method, body] of [
+      ['/carrito', 'GET'], ['/carrito', 'DELETE'], ['/carrito/items', 'POST', { productoId: 1, cantidad: 1 }],
+      ['/carrito/items/1', 'PATCH', { cantidad: 1 }], ['/carrito/items/1', 'DELETE'],
+    ]) {
+      await esperar(await pedir(ruta, { method, body }), 401, 'NO_AUTENTICADO')
+      await esperar(await pedir(ruta, { method, body, headers: { Authorization: 'Bearer otro' } }), 401, 'NO_AUTENTICADO')
+    }
+    assert.deepEqual(llamadas, [])
   })
 
-  it('lee la cookie válida e ignora una con formato inválido', async () => {
+  it('GET /carrito devuelve el carrito del usuario del token sin cookies', async () => {
     servicios.carrito = falso({ obtener: () => carritoConItem })
-    const r = await pedir('/carrito', { headers: cookieSesion })
+    const r = await pedir('/carrito', { headers: conToken })
     assert.equal(r.headers.get('set-cookie'), null)
+    assert.equal(r.headers.get('cache-control'), 'no-store')
     const json = await esperar(r, 200)
     assert.equal(json.totalCentavos, 3000)
     assert.equal(json.items[0].subtotalCentavos, 3000)
-    await pedir('/carrito', { headers: { Cookie: 'cilsa_carrito=../../etc' } })
-    assert.deepEqual(llamadas.map(l => l[1]), [sesion, undefined])
+    assert.deepEqual(llamadas, [['obtener', 5]])
   })
 
   it('serializa totales bigint sin perder precisión', async () => {
     const enorme = 2n ** 60n + 1n
     servicios.carrito = falso({ obtener: () => ({ items: [], totalCentavos: enorme }) })
-    const texto = await (await pedir('/carrito', { headers: cookieSesion })).text()
+    const texto = await (await pedir('/carrito', { headers: conToken })).text()
     assert.ok(texto.includes(`"totalCentavos":${enorme}`))
   })
 
   it('POST /carrito/items valida y delega', async () => {
     servicios.carrito = falso({ agregar: () => carritoConItem })
-    await esperar(await pedir('/carrito/items', { method: 'POST', body: { productoId: 1, cantidad: 2 }, headers: cookieSesion }), 200)
-    assert.deepEqual(llamadas[0], ['agregar', sesion, 1, 2])
-    await esperar(await pedir('/carrito/items', { method: 'POST', body: { productoId: 1, cantidad: -1 } }), 400, 'DATOS_INVALIDOS')
+    await esperar(await pedir('/carrito/items', { method: 'POST', body: { productoId: 1, cantidad: 2 }, headers: conToken }), 200)
+    assert.deepEqual(llamadas[0], ['agregar', 5, 1, 2])
+    await esperar(await pedir('/carrito/items', { method: 'POST', body: { productoId: 1, cantidad: -1 }, headers: conToken }), 400, 'DATOS_INVALIDOS')
   })
 
   it('mapea errores del carrito a 404 y 409', async () => {
@@ -181,24 +182,24 @@ describe('carrito', () => {
       cambiarCantidad: () => { throw new ItemCarritoNoEncontradoError() },
       quitar: () => { throw new ItemCarritoNoEncontradoError() },
     })
-    await esperar(await pedir('/carrito/items', { method: 'POST', body: { productoId: 1, cantidad: 9 } }), 409, 'STOCK_INSUFICIENTE')
-    await esperar(await pedir('/carrito/items/1', { method: 'PATCH', body: { cantidad: 2 } }), 404, 'ITEM_NO_ENCONTRADO')
-    await esperar(await pedir('/carrito/items/1', { method: 'DELETE' }), 404, 'ITEM_NO_ENCONTRADO')
+    await esperar(await pedir('/carrito/items', { method: 'POST', body: { productoId: 1, cantidad: 9 }, headers: conToken }), 409, 'STOCK_INSUFICIENTE')
+    await esperar(await pedir('/carrito/items/1', { method: 'PATCH', body: { cantidad: 2 }, headers: conToken }), 404, 'ITEM_NO_ENCONTRADO')
+    await esperar(await pedir('/carrito/items/1', { method: 'DELETE', headers: conToken }), 404, 'ITEM_NO_ENCONTRADO')
   })
 
-  it('DELETE /carrito vacía el carrito de la sesión', async () => {
+  it('DELETE /carrito vacía el carrito del usuario', async () => {
     servicios.carrito = falso({ vaciar: () => ({ items: [], totalCentavos: 0n }) })
-    const json = await esperar(await pedir('/carrito', { method: 'DELETE', headers: cookieSesion }), 200)
+    const json = await esperar(await pedir('/carrito', { method: 'DELETE', headers: conToken }), 200)
     assert.deepEqual(json.items, [])
-    assert.deepEqual(llamadas, [['vaciar', sesion]])
+    assert.deepEqual(llamadas, [['vaciar', 5]])
   })
 
   it('PATCH y DELETE /carrito/items/:id delegan con el id parseado', async () => {
     servicios.carrito = falso({ cambiarCantidad: () => carritoConItem, quitar: () => carritoConItem })
-    await esperar(await pedir('/carrito/items/1', { method: 'PATCH', body: { cantidad: 3 }, headers: cookieSesion }), 200)
-    await esperar(await pedir('/carrito/items/1', { method: 'DELETE', headers: cookieSesion }), 200)
-    assert.deepEqual(llamadas, [['cambiarCantidad', sesion, 1, 3], ['quitar', sesion, 1]])
-    await esperar(await pedir('/carrito/items/x', { method: 'DELETE' }), 400, 'DATOS_INVALIDOS')
+    await esperar(await pedir('/carrito/items/1', { method: 'PATCH', body: { cantidad: 3 }, headers: conToken }), 200)
+    await esperar(await pedir('/carrito/items/1', { method: 'DELETE', headers: conToken }), 200)
+    assert.deepEqual(llamadas, [['cambiarCantidad', 5, 1, 3], ['quitar', 5, 1]])
+    await esperar(await pedir('/carrito/items/x', { method: 'DELETE', headers: conToken }), 400, 'DATOS_INVALIDOS')
   })
 })
 
@@ -212,17 +213,29 @@ describe('compras', () => {
     detalles: [{ productoId: 1, nombre: 'Mate', imagenUrl: null, cantidad: 2, precioUnitarioCentavos: 1500, subtotalCentavos: 3000 }],
   }
 
-  it('POST /compras confirma y responde 201', async () => {
+  it('exigen un JWT válido y no llaman al servicio sin él', async () => {
+    for (const Authorization of [undefined, 'Bearer otro', 'token-5', 'Basic token-5']) {
+      const r = await pedir('/compras', { method: 'POST', headers: Authorization ? { Authorization } : {} })
+      assert.match(r.headers.get('www-authenticate'), /^Bearer/)
+      await esperar(r, 401, 'NO_AUTENTICADO')
+    }
+    await esperar(await pedir('/compras'), 401, 'NO_AUTENTICADO')
+    await esperar(await pedir('/compras/3'), 401, 'NO_AUTENTICADO')
+    assert.deepEqual(llamadas, [])
+  })
+
+  it('POST /compras confirma para el usuario del token y responde 201', async () => {
     servicios.compras = falso({ confirmar: () => compra })
-    const json = await esperar(await pedir('/compras', { method: 'POST', headers: cookieSesion }), 201)
+    const json = await esperar(await pedir('/compras', { method: 'POST', headers: conToken }), 201)
     assert.deepEqual(json, { ...compraDTO, mensaje: 'Compra confirmada correctamente.' })
-    assert.deepEqual(llamadas[0], ['confirmar', sesion])
+    assert.deepEqual(llamadas[0], ['confirmar', 5])
   })
 
   it('POST /compras con carrito vacío o sin stock responde 409', async () => {
-    servicios.compras = falso({ confirmar: s => { throw s ? new StockInsuficienteError() : new CarritoVacioError() } })
-    await esperar(await pedir('/compras', { method: 'POST' }), 409, 'CARRITO_VACIO')
-    await esperar(await pedir('/compras', { method: 'POST', headers: cookieSesion }), 409, 'STOCK_INSUFICIENTE')
+    servicios.compras = falso({ confirmar: () => { throw new CarritoVacioError() } })
+    await esperar(await pedir('/compras', { method: 'POST', headers: conToken }), 409, 'CARRITO_VACIO')
+    servicios.compras = falso({ confirmar: () => { throw new StockInsuficienteError() } })
+    await esperar(await pedir('/compras', { method: 'POST', headers: conToken }), 409, 'STOCK_INSUFICIENTE')
   })
 
   it('GET /compras y /compras/:id', async () => {
@@ -230,10 +243,11 @@ describe('compras', () => {
       listar: () => [compra],
       obtener: (_, id) => { if (id === 3) return compra; throw new CompraNoEncontradaError(id) },
     })
-    assert.deepEqual(await esperar(await pedir('/compras', { headers: cookieSesion }), 200), [compraDTO])
-    assert.deepEqual(await esperar(await pedir('/compras/3', { headers: cookieSesion }), 200), compraDTO)
-    await esperar(await pedir('/compras/4', { headers: cookieSesion }), 404, 'COMPRA_NO_ENCONTRADA')
-    await esperar(await pedir('/compras/0'), 400, 'DATOS_INVALIDOS')
+    assert.deepEqual(await esperar(await pedir('/compras', { headers: conToken }), 200), [compraDTO])
+    assert.deepEqual(await esperar(await pedir('/compras/3', { headers: conToken }), 200), compraDTO)
+    await esperar(await pedir('/compras/4', { headers: conToken }), 404, 'COMPRA_NO_ENCONTRADA')
+    await esperar(await pedir('/compras/0', { headers: conToken }), 400, 'DATOS_INVALIDOS')
+    assert.deepEqual(llamadas.slice(0, 2), [['listar', 5], ['obtener', 5, 3]])
   })
 })
 

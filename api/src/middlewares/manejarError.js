@@ -6,6 +6,7 @@ import {
   ItemCarritoNoEncontradoError,
   ProductoNoEncontradoError,
   StockInsuficienteError,
+  TokenInvalidoError,
 } from '../../../backend/dist/index.js'
 import { DatosInvalidosError } from '../validators/datosInvalidosError.js'
 
@@ -44,6 +45,13 @@ export function manejarError(error, _req, res, next) {
   if (error instanceof CredencialesInvalidasError) {
     return res.status(401).set('WWW-Authenticate', 'Bearer realm="cilsa"').json({
       codigo: 'CREDENCIALES_INVALIDAS',
+      mensaje: error.message,
+    })
+  }
+
+  if (error instanceof TokenInvalidoError) {
+    return res.status(401).set('WWW-Authenticate', 'Bearer realm="cilsa", error="invalid_token"').json({
+      codigo: 'NO_AUTENTICADO',
       mensaje: error.message,
     })
   }
