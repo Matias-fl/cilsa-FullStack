@@ -1,16 +1,16 @@
-# React + Vite
+# Web de la tienda CILSA
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Frontend en React y Vite. La instalación, la base de datos y la API están en el [README principal](../README.md).
 
-Currently, two official plugins are available:
+| Comando | Uso |
+| --- | --- |
+| `npm run dev` | Servidor de desarrollo con recarga en caliente. Necesita la API encendida: Vite reenvía `/api` a `http://localhost:3000`. |
+| `npm run build` | Compila en `dist/`, que la API sirve en `http://localhost:3000`. |
+| `npm run lint` | Revisa el código con ESLint. |
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Estructura
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+- `src/pages`: una página por ruta. El carrito, "Mis compras" y el comprobante exigen sesión (`RequiereSesion` en `App.jsx`).
+- `src/context`: `SesionProvider` guarda el usuario y el JWT en `localStorage`; `CarritoProvider` pide el carrito solo con sesión iniciada.
+- `src/services`: llamadas a la API con axios. `api.js` agrega el encabezado `Authorization` y cierra la sesión si la API responde `401 NO_AUTENTICADO`.
+- `src/components`, `src/hooks` y `src/utils`: piezas compartidas entre páginas.

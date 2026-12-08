@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react'
-import api from '../services/api'
 import { login, register } from '../services/auth'
 import { borrarSesion, claveSesion, guardarSesion, leerSesion } from '../services/sesion'
 import { SesionContexto } from './sesionContexto'
@@ -17,19 +16,8 @@ export default function SesionProvider({ children }) {
     return () => clearTimeout(id)
   }, [sesion])
 
-  // Si la API rechaza el token (vencido, firmado con otro secreto o alterado), se cierra la sesión.
-  useEffect(() => {
-    const id = api.interceptors.response.use(undefined, error => {
-      if (error.response?.data?.codigo === 'NO_AUTENTICADO') {
-        borrarSesion()
-        setSesion(null)
-      }
-      return Promise.reject(error)
-    })
-    return () => api.interceptors.response.eject(id)
-  }, [])
-
-  // Si se ingresa o se sale en otra pestaña, esta también se actualiza.
+  // Si se ingresa o se sale en otra pestaña, esta también se actualiza. services/api.js
+  // dispara el mismo evento cuando la API rechaza el token.
   useEffect(() => {
     function sincronizar(evento) {
       if (evento.key === null || evento.key === claveSesion) setSesion(leerSesion())
