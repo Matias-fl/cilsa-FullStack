@@ -31,6 +31,7 @@ function crearCarritoFalso(productos = [producto(1, 1000, 5), producto(2, 250, 1
     sesiones, items, productos,
     async bloquearSesionVigente(id) { return sesiones.has(id) },
     async crearSesion(id) { sesiones.add(id) },
+    async borrarVencidos() { carrito.limpiezas = (carrito.limpiezas ?? 0) + 1 },
     async buscarCantidad(c, p) { return items.get(clave(c, p)) },
     async consultarStock(p) { return productos.find(x => x.id === p)?.stock },
     async guardarCantidad(c, p, cantidad) { items.set(clave(c, p), cantidad) },
@@ -190,6 +191,18 @@ describe('CarritoService', () => {
     await assert.rejects(service.cambiarCantidad(undefined, 1, 1), ItemCarritoNoEncontradoError)
     await assert.rejects(service.quitar(undefined, 1), ItemCarritoNoEncontradoError)
     assert.equal(carrito.sesiones.size, 0)
+  })
+
+  it('vacía el carrito y borra los vencidos al crear una sesión', async () => {
+    const { carrito, service } = crear()
+    const { sesionNueva: { id } } = await service.obtener()
+    assert.equal(carrito.limpiezas, 1)
+    await service.agregar(id, 1, 1)
+    await service.agregar(id, 2, 1)
+    const resultado = await service.vaciar(id)
+    assert.deepEqual(resultado.items, [])
+    assert.equal(resultado.totalCentavos, 0n)
+    assert.equal(carrito.limpiezas, 1)
   })
 
   it('quita un item y falla si no estaba', async () => {

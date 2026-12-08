@@ -18,6 +18,10 @@ export class CarritoTransaccion {
     return resultado.rows.length > 0
   }
 
+  async borrarVencidos(): Promise<void> {
+    await this.cliente.query('DELETE FROM public.carritos WHERE expira_en <= CURRENT_TIMESTAMP')
+  }
+
   async crearSesion(id: string, expiraEn: Date): Promise<void> {
     await this.cliente.query(
       'INSERT INTO public.carritos (id, expira_en) VALUES ($1, $2)',

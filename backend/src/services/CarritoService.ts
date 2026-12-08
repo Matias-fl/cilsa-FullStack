@@ -42,6 +42,10 @@ export class CarritoService {
     })
   }
 
+  vaciar(sesionId?: string) {
+    return this.conCarrito(sesionId, true, (carrito, id) => carrito.vaciar(id))
+  }
+
   private conCarrito(sesionId: string | undefined, crearSiFalta: boolean, actualizar?: ActualizarCarrito) {
     return this.repositorio.enTransaccion(async carrito => {
       let id = sesionId
@@ -49,6 +53,8 @@ export class CarritoService {
       if (!id || !await carrito.bloquearSesionVigente(id)) {
         if (!crearSiFalta) throw new ItemCarritoNoEncontradoError()
 
+        // Cada sesión nueva aprovecha para borrar las vencidas, así la tabla no crece sin límite.
+        await carrito.borrarVencidos()
         id = randomUUID()
         const expiraEn = new Date(Date.now() + duracionSesionMs)
         await carrito.crearSesion(id, expiraEn)
