@@ -92,7 +92,9 @@ INSERT INTO public.usuarios (nombre,email,imagen_url,password_hash) VALUES
   ('Gabriel Hayes', 'gabriel.hayes@gmail.com', 'https://dummyjson.com/icon/gabrielh/128', '0a8cd7300c8790bb58f9abcee4b4b166:5021bdda588bebaa0819e9f4c07544c818464eeba2dfaba1e61479a4fb77f243'),
   ('Layla Sullivan', 'layla.sullivan@gmail.com', 'https://dummyjson.com/icon/laylas/128', 'b59c62f229c09d3ab388f570b8926008:fd2b6814f7104507188d5fea9c4a66037d9d9e4830a1729d8c8dfa3f665ee5dc'),
   ('Christopher West', 'christopher.west@gmail.com', 'https://dummyjson.com/icon/christopherw/128', 'bd745c39fb87c0daa654f1ddef33cbb7:8aed6b3b90b3d2a7e06ed85efc72c54b3756aacb0a95e8555cbe0f10bbab38ec'),
-  ('Zoe Nicholson', 'zoe.nicholson@gmail.com', 'https://dummyjson.com/icon/zoen/128', '322e6b554230a995b5d42c1c5f030cce:589970b37d4a35d203a64e9c12d8c234c162cd528281e97cb92428de27b16cb5')
+  ('Zoe Nicholson', 'zoe.nicholson@gmail.com', 'https://dummyjson.com/icon/zoen/128', '322e6b554230a995b5d42c1c5f030cce:589970b37d4a35d203a64e9c12d8c234c162cd528281e97cb92428de27b16cb5'),
+  -- Cuenta para la corrección: demo@cilsa.com / demo1234 (hash scrypt, mismo formato que AuthService).
+  ('Usuario Demo', 'demo@cilsa.com', NULL, '8db3b8ee3475d6a8e9e199856bf90f05:1daf5192396a6900a1d9fda6b3c9e4d1a619ae835e8794e76497e1131a326d43')
 ON CONFLICT DO NOTHING;
 
 CREATE TEMP TABLE referencias_modelo (ref integer PRIMARY KEY,titulo text,descripcion text,categoria text,imagen text) ON COMMIT DROP;
