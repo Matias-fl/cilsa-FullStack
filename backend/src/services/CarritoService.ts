@@ -1,19 +1,17 @@
-import { randomUUID } from 'node:crypto'
 import { ItemCarritoNoEncontradoError, ProductoNoEncontradoError, StockInsuficienteError } from '../errors.js'
 import type { CarritoRepository, CarritoTransaccion } from '../repositories/CarritoRepository.js'
 
 type ActualizarCarrito = (carrito: CarritoTransaccion, id: string) => Promise<void>
-const duracionSesionMs = 30 * 24 * 60 * 60 * 1000
 
 export class CarritoService {
   constructor(private readonly repositorio: CarritoRepository) {}
 
-  obtener(sesionId?: string) {
-    return this.conCarrito(sesionId, true)
+  obtener(usuarioId: number) {
+    return this.conCarrito(usuarioId)
   }
 
-  agregar(sesionId: string | undefined, productoId: number, cantidad: number) {
-    return this.conCarrito(sesionId, true, async (carrito, id) => {
+  agregar(usuarioId: number, productoId: number, cantidad: number) {
+    return this.conCarrito(usuarioId, async (carrito, id) => {
       const stock = await carrito.consultarStock(productoId)
       if (stock === undefined) throw new ProductoNoEncontradoError(productoId)
 
@@ -25,8 +23,8 @@ export class CarritoService {
     })
   }
 
-  cambiarCantidad(sesionId: string | undefined, productoId: number, cantidad: number) {
-    return this.conCarrito(sesionId, false, async (carrito, id) => {
+  cambiarCantidad(usuarioId: number, productoId: number, cantidad: number) {
+    return this.conCarrito(usuarioId, async (carrito, id) => {
       const stock = await carrito.consultarStock(productoId)
       const anterior = await carrito.buscarCantidad(id, productoId)
       if (stock === undefined || anterior === undefined) throw new ItemCarritoNoEncontradoError()
@@ -36,31 +34,19 @@ export class CarritoService {
     })
   }
 
-  quitar(sesionId: string | undefined, productoId: number) {
-    return this.conCarrito(sesionId, false, async (carrito, id) => {
+  quitar(usuarioId: number, productoId: number) {
+    return this.conCarrito(usuarioId, async (carrito, id) => {
       if (!await carrito.eliminarItem(id, productoId)) throw new ItemCarritoNoEncontradoError()
     })
   }
 
-  vaciar(sesionId?: string) {
-    return this.conCarrito(sesionId, true, (carrito, id) => carrito.vaciar(id))
+  vaciar(usuarioId: number) {
+    return this.conCarrito(usuarioId, (carrito, id) => carrito.vaciar(id))
   }
 
-  private conCarrito(sesionId: string | undefined, crearSiFalta: boolean, actualizar?: ActualizarCarrito) {
+  private conCarrito(usuarioId: number, actualizar?: ActualizarCarrito) {
     return this.repositorio.enTransaccion(async carrito => {
-      let id = sesionId
-      let sesionNueva
-      if (!id || !await carrito.bloquearSesionVigente(id)) {
-        if (!crearSiFalta) throw new ItemCarritoNoEncontradoError()
-
-        // Cada sesión nueva aprovecha para borrar las vencidas, así la tabla no crece sin límite.
-        await carrito.borrarVencidos()
-        id = randomUUID()
-        const expiraEn = new Date(Date.now() + duracionSesionMs)
-        await carrito.crearSesion(id, expiraEn)
-        sesionNueva = { id, expiraEn }
-      }
-
+      const id = await carrito.bloquearCarrito(usuarioId)
       if (actualizar) await actualizar(carrito, id)
       const items = (await carrito.listarItems(id)).map(({ producto, cantidad }) => ({
         producto,
@@ -68,7 +54,7 @@ export class CarritoService {
         subtotalCentavos: BigInt(producto.precioCentavos) * BigInt(cantidad),
       }))
       const totalCentavos = items.reduce((total, item) => total + item.subtotalCentavos, 0n)
-      return { sesionNueva, items, totalCentavos }
+      return { items, totalCentavos }
     })
   }
 }

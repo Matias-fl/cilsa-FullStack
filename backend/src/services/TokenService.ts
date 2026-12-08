@@ -1,7 +1,7 @@
-import { createHmac } from 'node:crypto'
+import jwt from 'jsonwebtoken'
+import { TokenInvalidoError } from '../errors.js'
 
-const duracionSegundos = 60 * 60
-const encabezado = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url')
+const emisor = 'cilsa-api'
 
 export class TokenService {
   private readonly secreto: string
@@ -14,15 +14,25 @@ export class TokenService {
   }
 
   generarToken(usuarioId: number): string {
-    const iat = Math.floor(Date.now() / 1000)
-    const contenido = Buffer.from(JSON.stringify({
-      sub: String(usuarioId),
-      iss: 'cilsa-api',
-      iat,
-      exp: iat + duracionSegundos,
-    })).toString('base64url')
-    const mensaje = `${encabezado}.${contenido}`
-    const firma = createHmac('sha256', this.secreto).update(mensaje).digest('base64url')
-    return `${mensaje}.${firma}`
+    return jwt.sign({}, this.secreto, {
+      algorithm: 'HS256',
+      subject: String(usuarioId),
+      issuer: emisor,
+      expiresIn: '1h',
+    })
+  }
+
+  /** Devuelve el ID del usuario si el token es válido y está vigente. */
+  verificarToken(token: string | undefined): number {
+    if (!token) throw new TokenInvalidoError()
+    try {
+      // algorithms fijo: impide aceptar tokens sin firma ("none") o con otro algoritmo.
+      const { sub } = jwt.verify(token, this.secreto, { algorithms: ['HS256'], issuer: emisor }) as jwt.JwtPayload
+      const usuarioId = Number(sub)
+      if (Number.isSafeInteger(usuarioId) && usuarioId > 0) return usuarioId
+    } catch {
+      // Firma inválida, vencido o mal formado: todos se responden igual.
+    }
+    throw new TokenInvalidoError()
   }
 }

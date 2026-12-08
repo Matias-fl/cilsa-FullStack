@@ -13,6 +13,7 @@ import {
   ItemCarritoNoEncontradoError,
   ProductoNoEncontradoError,
   StockInsuficienteError,
+  TokenInvalidoError,
   TokenService,
 } from '../dist/index.js'
 import { enTransaccion } from '../dist/database/enTransaccion.js'
@@ -24,14 +25,11 @@ const producto = (id, precioCentavos, stock) => ({
 
 // Carrito en memoria con la misma interfaz que CarritoTransaccion.
 function crearCarritoFalso(productos = [producto(1, 1000, 5), producto(2, 250, 1)]) {
-  const sesiones = new Set()
   const items = new Map() // `${carritoId}:${productoId}` -> cantidad
   const clave = (c, p) => `${c}:${p}`
   const carrito = {
-    sesiones, items, productos,
-    async bloquearSesionVigente(id) { return sesiones.has(id) },
-    async crearSesion(id) { sesiones.add(id) },
-    async borrarVencidos() { carrito.limpiezas = (carrito.limpiezas ?? 0) + 1 },
+    items, productos,
+    async bloquearCarrito(usuarioId) { return `c${usuarioId}` },
     async buscarCantidad(c, p) { return items.get(clave(c, p)) },
     async consultarStock(p) { return productos.find(x => x.id === p)?.stock },
     async guardarCantidad(c, p, cantidad) { items.set(clave(c, p), cantidad) },
@@ -110,6 +108,31 @@ describe('TokenService', () => {
     assert.equal(payload.exp - payload.iat, 3600)
     assert.equal(firma, createHmac('sha256', secreto).update(`${cabecera}.${contenido}`).digest('base64url'))
   })
+
+  it('verifica el token y devuelve el ID del usuario', () => {
+    const tokens = new TokenService(secreto)
+    assert.equal(tokens.verificarToken(tokens.generarToken(7)), 7)
+  })
+
+  it('rechaza tokens ausentes, ajenos, alterados, vencidos o sin firma', () => {
+    const tokens = new TokenService(secreto)
+    const token = tokens.generarToken(7)
+    const [cabecera, , firma] = token.split('.')
+    const b64 = objeto => Buffer.from(JSON.stringify(objeto)).toString('base64url')
+    const ahora = Math.floor(Date.now() / 1000)
+    const firmar = contenido => `${cabecera}.${contenido}.${createHmac('sha256', secreto).update(`${cabecera}.${contenido}`).digest('base64url')}`
+    for (const malo of [
+      undefined,
+      '',
+      'basura',
+      new TokenService('y'.repeat(32)).generarToken(7),
+      `${cabecera}.${b64({ sub: '1', iss: 'cilsa-api', iat: ahora, exp: ahora + 3600 })}.${firma}`,
+      firmar(b64({ sub: '7', iss: 'cilsa-api', iat: ahora - 7200, exp: ahora - 3600 })),
+      firmar(b64({ sub: '7', iss: 'otra-api', iat: ahora, exp: ahora + 3600 })),
+      firmar(b64({ sub: 'x', iss: 'cilsa-api', iat: ahora, exp: ahora + 3600 })),
+      `${b64({ alg: 'none', typ: 'JWT' })}.${b64({ sub: '7', iss: 'cilsa-api', iat: ahora, exp: ahora + 3600 })}.`,
+    ]) assert.throws(() => tokens.verificarToken(malo), TokenInvalidoError, String(malo))
+  })
 })
 
 describe('CatalogoService', () => {
@@ -136,31 +159,24 @@ describe('CarritoService', () => {
     return { carrito, service }
   }
 
-  it('crea una sesión nueva si no hay cookie o está vencida', async () => {
-    const { carrito, service } = crear()
-    const resultado = await service.obtener(undefined)
-    assert.ok(carrito.sesiones.has(resultado.sesionNueva.id))
-    assert.ok(resultado.sesionNueva.expiraEn > new Date())
-    assert.deepEqual(resultado.items, [])
-    assert.equal(resultado.totalCentavos, 0n)
-
-    const vencida = await service.obtener('no-existe')
-    assert.ok(vencida.sesionNueva)
+  it('devuelve el carrito del usuario, vacío al principio', async () => {
+    const { service } = crear()
+    const resultado = await service.obtener(9)
+    assert.deepEqual(resultado, { items: [], totalCentavos: 0n })
   })
 
-  it('reutiliza la sesión vigente', async () => {
+  it('cada usuario tiene su propio carrito', async () => {
     const { service } = crear()
-    const { sesionNueva } = await service.obtener()
-    const resultado = await service.obtener(sesionNueva.id)
-    assert.equal(resultado.sesionNueva, undefined)
+    await service.agregar(9, 1, 2)
+    assert.equal((await service.obtener(9)).items.length, 1)
+    assert.deepEqual((await service.obtener(10)).items, [])
   })
 
   it('agrega acumulando cantidades y calcula subtotales y total', async () => {
     const { service } = crear()
-    const { sesionNueva: { id } } = await service.obtener()
-    await service.agregar(id, 1, 2)
-    await service.agregar(id, 2, 1)
-    const resultado = await service.agregar(id, 1, 1)
+    await service.agregar(9, 1, 2)
+    await service.agregar(9, 2, 1)
+    const resultado = await service.agregar(9, 1, 1)
     assert.deepEqual(resultado.items.map(i => [i.producto.id, i.cantidad, i.subtotalCentavos]), [
       [1, 3, 3000n],
       [2, 1, 250n],
@@ -170,48 +186,33 @@ describe('CarritoService', () => {
 
   it('rechaza agregar más que el stock o un producto inexistente', async () => {
     const { service } = crear()
-    const { sesionNueva: { id } } = await service.obtener()
-    await service.agregar(id, 1, 5)
-    await assert.rejects(service.agregar(id, 1, 1), StockInsuficienteError)
-    await assert.rejects(service.agregar(id, 99, 1), ProductoNoEncontradoError)
+    await service.agregar(9, 1, 5)
+    await assert.rejects(service.agregar(9, 1, 1), StockInsuficienteError)
+    await assert.rejects(service.agregar(9, 99, 1), ProductoNoEncontradoError)
   })
 
   it('cambia la cantidad respetando el stock', async () => {
     const { service } = crear()
-    const { sesionNueva: { id } } = await service.obtener()
-    await service.agregar(id, 1, 1)
-    const resultado = await service.cambiarCantidad(id, 1, 4)
+    await service.agregar(9, 1, 1)
+    const resultado = await service.cambiarCantidad(9, 1, 4)
     assert.equal(resultado.items[0].cantidad, 4)
-    await assert.rejects(service.cambiarCantidad(id, 1, 6), StockInsuficienteError)
-    await assert.rejects(service.cambiarCantidad(id, 2, 1), ItemCarritoNoEncontradoError)
+    await assert.rejects(service.cambiarCantidad(9, 1, 6), StockInsuficienteError)
+    await assert.rejects(service.cambiarCantidad(9, 2, 1), ItemCarritoNoEncontradoError)
   })
 
-  it('no crea sesión al cambiar o quitar sin carrito', async () => {
-    const { carrito, service } = crear()
-    await assert.rejects(service.cambiarCantidad(undefined, 1, 1), ItemCarritoNoEncontradoError)
-    await assert.rejects(service.quitar(undefined, 1), ItemCarritoNoEncontradoError)
-    assert.equal(carrito.sesiones.size, 0)
-  })
-
-  it('vacía el carrito y borra los vencidos al crear una sesión', async () => {
-    const { carrito, service } = crear()
-    const { sesionNueva: { id } } = await service.obtener()
-    assert.equal(carrito.limpiezas, 1)
-    await service.agregar(id, 1, 1)
-    await service.agregar(id, 2, 1)
-    const resultado = await service.vaciar(id)
-    assert.deepEqual(resultado.items, [])
-    assert.equal(resultado.totalCentavos, 0n)
-    assert.equal(carrito.limpiezas, 1)
+  it('vacía el carrito', async () => {
+    const { service } = crear()
+    await service.agregar(9, 1, 1)
+    await service.agregar(9, 2, 1)
+    assert.deepEqual(await service.vaciar(9), { items: [], totalCentavos: 0n })
   })
 
   it('quita un item y falla si no estaba', async () => {
     const { service } = crear()
-    const { sesionNueva: { id } } = await service.obtener()
-    await service.agregar(id, 1, 1)
-    const resultado = await service.quitar(id, 1)
+    await service.agregar(9, 1, 1)
+    const resultado = await service.quitar(9, 1)
     assert.deepEqual(resultado.items, [])
-    await assert.rejects(service.quitar(id, 1), ItemCarritoNoEncontradoError)
+    await assert.rejects(service.quitar(9, 1), ItemCarritoNoEncontradoError)
   })
 })
 
@@ -221,27 +222,26 @@ describe('CompraService', () => {
     const guardadas = []
     const stockDescontado = []
     const compras = {
-      async guardar(sesionId, totalCentavos, detalles) {
+      async guardar(carritoId, usuarioId, totalCentavos, detalles) {
         const compra = { id: guardadas.length + 1, fecha: new Date(), totalCentavos, detalles }
-        guardadas.push({ sesionId, ...compra })
+        guardadas.push({ carritoId, usuarioId, ...compra })
         return compra
       },
       async descontarStock(detalles) { stockDescontado.push(...detalles) },
     }
     const repositorio = {
       enTransaccion: fn => fn(carrito, compras),
-      async listarPorCarrito(id) { return guardadas.filter(c => c.sesionId === id) },
-      async buscarPorId(id, compraId) { return guardadas.find(c => c.sesionId === id && c.id === compraId) },
+      async listarPorUsuario(id) { return guardadas.filter(c => c.usuarioId === id) },
+      async buscarPorId(id, compraId) { return guardadas.find(c => c.usuarioId === id && c.id === compraId) },
     }
-    carrito.sesiones.add('s1')
     return { carrito, service: new CompraService(repositorio), guardadas, stockDescontado }
   }
 
   it('confirma: guarda detalle y total, descuenta stock y vacía el carrito', async () => {
     const { carrito, service, stockDescontado } = crear()
-    carrito.items.set('s1:1', 2)
-    carrito.items.set('s1:2', 1)
-    const compra = await service.confirmar('s1')
+    carrito.items.set('c9:1', 2)
+    carrito.items.set('c9:2', 1)
+    const compra = await service.confirmar(9)
     assert.equal(compra.totalCentavos, 2250n)
     assert.deepEqual(compra.detalles.map(d => [d.productoId, d.cantidad, d.precioUnitarioCentavos, d.subtotalCentavos]), [
       [1, 2, 1000, 2000n],
@@ -249,32 +249,30 @@ describe('CompraService', () => {
     ])
     assert.equal(stockDescontado.length, 2)
     assert.equal(carrito.items.size, 0)
-    assert.deepEqual(await service.listar('s1'), [{ sesionId: 's1', ...compra }])
-    assert.equal((await service.obtener('s1', compra.id)).id, compra.id)
+    assert.deepEqual(await service.listar(9), [{ carritoId: 'c9', usuarioId: 9, ...compra }])
+    assert.equal((await service.obtener(9, compra.id)).id, compra.id)
   })
 
-  it('rechaza confirmar sin sesión, con sesión vencida o carrito vacío', async () => {
-    const { service } = crear()
-    await assert.rejects(service.confirmar(undefined), CarritoVacioError)
-    await assert.rejects(service.confirmar('otra'), CarritoVacioError)
-    await assert.rejects(service.confirmar('s1'), CarritoVacioError)
+  it('rechaza confirmar con el carrito vacío', async () => {
+    const { carrito, service } = crear()
+    carrito.items.set('c10:1', 1)
+    await assert.rejects(service.confirmar(9), CarritoVacioError)
   })
 
   it('rechaza confirmar si el stock ya no alcanza y no guarda nada', async () => {
     const { carrito, service, guardadas } = crear([producto(1, 1000, 1)])
-    carrito.items.set('s1:1', 2)
-    await assert.rejects(service.confirmar('s1'), StockInsuficienteError)
+    carrito.items.set('c9:1', 2)
+    await assert.rejects(service.confirmar(9), StockInsuficienteError)
     assert.equal(guardadas.length, 0)
     assert.equal(carrito.items.size, 1)
   })
 
-  it('historial vacío sin sesión y compra ajena no encontrada', async () => {
+  it('cada usuario ve solo sus compras', async () => {
     const { carrito, service } = crear()
-    assert.deepEqual(await service.listar(undefined), [])
-    carrito.items.set('s1:1', 1)
-    const compra = await service.confirmar('s1')
-    await assert.rejects(service.obtener('otra', compra.id), CompraNoEncontradaError)
-    await assert.rejects(service.obtener(undefined, compra.id), CompraNoEncontradaError)
+    carrito.items.set('c9:1', 1)
+    const compra = await service.confirmar(9)
+    assert.deepEqual(await service.listar(10), [])
+    await assert.rejects(service.obtener(10, compra.id), CompraNoEncontradaError)
   })
 })
 

@@ -37,6 +37,12 @@ export class CarritoVacioError extends Error {
 
 export class CompraNoEncontradaError extends Error {
   constructor(id: number) {
-    super(`No existe la compra con ID ${id} en la sesión actual.`)
+    super(`No existe la compra con ID ${id} en tu cuenta.`)
+  }
+}
+
+export class TokenInvalidoError extends Error {
+  constructor() {
+    super('Iniciá sesión para continuar.')
   }
 }

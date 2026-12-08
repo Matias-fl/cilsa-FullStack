@@ -5,22 +5,20 @@ import type { CompraRepository } from '../repositories/CompraRepository.js'
 export class CompraService {
   constructor(private readonly repositorio: CompraRepository) {}
 
-  async listar(sesionId?: string): Promise<Compra[]> {
-    return sesionId ? this.repositorio.listarPorCarrito(sesionId) : []
+  listar(usuarioId: number): Promise<Compra[]> {
+    return this.repositorio.listarPorUsuario(usuarioId)
   }
 
-  async obtener(sesionId: string | undefined, compraId: number): Promise<Compra> {
-    const compra = sesionId ? await this.repositorio.buscarPorId(sesionId, compraId) : undefined
+  async obtener(usuarioId: number, compraId: number): Promise<Compra> {
+    const compra = await this.repositorio.buscarPorId(usuarioId, compraId)
     if (compra === undefined) throw new CompraNoEncontradaError(compraId)
     return compra
   }
 
-  async confirmar(sesionId?: string): Promise<Compra> {
-    if (!sesionId) throw new CarritoVacioError()
-
+  confirmar(usuarioId: number): Promise<Compra> {
     return this.repositorio.enTransaccion(async (carrito, compras) => {
-      if (!await carrito.bloquearSesionVigente(sesionId)) throw new CarritoVacioError()
-      const items = await carrito.listarItems(sesionId, true)
+      const carritoId = await carrito.bloquearCarrito(usuarioId)
+      const items = await carrito.listarItems(carritoId, true)
       if (!items.length) throw new CarritoVacioError()
       if (items.some(({ producto, cantidad }) => cantidad > producto.stock)) {
         throw new StockInsuficienteError('El stock disponible ya no alcanza para confirmar la compra.')
@@ -36,9 +34,9 @@ export class CompraService {
       }))
       const total = detalles.reduce((suma, detalle) => suma + detalle.subtotalCentavos, 0n)
 
-      const compra = await compras.guardar(sesionId, total, detalles)
+      const compra = await compras.guardar(carritoId, usuarioId, total, detalles)
       await compras.descontarStock(detalles)
-      await carrito.vaciar(sesionId)
+      await carrito.vaciar(carritoId)
       return compra
     })
   }

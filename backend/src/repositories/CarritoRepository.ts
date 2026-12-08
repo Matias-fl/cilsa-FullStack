@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import type { Pool, PoolClient } from 'pg'
 import { enTransaccion } from '../database/enTransaccion.js'
 import type { ItemCarrito, Producto } from '../model.js'
@@ -8,25 +9,18 @@ type ItemConProducto = { producto: Producto, cantidad: number }
 export class CarritoTransaccion {
   constructor(private readonly cliente: PoolClient) {}
 
-  async bloquearSesionVigente(id: string): Promise<boolean> {
-    const resultado = await this.cliente.query(
-      `SELECT id FROM public.carritos
-       WHERE id = $1 AND expira_en > CURRENT_TIMESTAMP
-       FOR UPDATE`,
-      [id]
-    )
-    return resultado.rows.length > 0
-  }
-
-  async borrarVencidos(): Promise<void> {
-    await this.cliente.query('DELETE FROM public.carritos WHERE expira_en <= CURRENT_TIMESTAMP')
-  }
-
-  async crearSesion(id: string, expiraEn: Date): Promise<void> {
+  /** Devuelve el carrito del usuario, creándolo si no tiene, bloqueado hasta el fin de la transacción. */
+  async bloquearCarrito(usuarioId: number): Promise<string> {
+    // ON CONFLICT evita que dos pedidos simultáneos creen dos carritos para el mismo usuario.
     await this.cliente.query(
-      'INSERT INTO public.carritos (id, expira_en) VALUES ($1, $2)',
-      [id, expiraEn]
+      'INSERT INTO public.carritos (id, usuario_id) VALUES ($1, $2) ON CONFLICT (usuario_id) DO NOTHING',
+      [randomUUID(), usuarioId]
     )
+    const resultado = await this.cliente.query<{ id: string }>(
+      'SELECT id FROM public.carritos WHERE usuario_id = $1 FOR UPDATE',
+      [usuarioId]
+    )
+    return resultado.rows[0].id
   }
 
   async buscarCantidad(carritoId: string, productoId: number): Promise<number | undefined> {
