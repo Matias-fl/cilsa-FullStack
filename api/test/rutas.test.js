@@ -62,6 +62,14 @@ async function esperar(respuesta, estado, codigo) {
   return json
 }
 
+describe('web compilada', () => {
+  it('no responde con la web en rutas desconocidas de /api', async () => {
+    const r = await pedir('/inexistente')
+    assert.equal(r.status, 404)
+    assert.doesNotMatch(await r.text(), /id="root"/)
+  })
+})
+
 describe('productos y categorías', () => {
   it('GET /productos pagina y mapea', async () => {
     servicios.catalogo = falso({
@@ -177,6 +185,13 @@ describe('carrito', () => {
     await esperar(await pedir('/carrito/items', { method: 'POST', body: { productoId: 1, cantidad: 9 } }), 409, 'STOCK_INSUFICIENTE')
     await esperar(await pedir('/carrito/items/1', { method: 'PATCH', body: { cantidad: 2 } }), 404, 'ITEM_NO_ENCONTRADO')
     await esperar(await pedir('/carrito/items/1', { method: 'DELETE' }), 404, 'ITEM_NO_ENCONTRADO')
+  })
+
+  it('DELETE /carrito vacía el carrito de la sesión', async () => {
+    servicios.carrito = falso({ vaciar: () => ({ items: [], totalCentavos: 0n }) })
+    const json = await esperar(await pedir('/carrito', { method: 'DELETE', headers: cookieSesion }), 200)
+    assert.deepEqual(json.items, [])
+    assert.deepEqual(llamadas, [['vaciar', sesion]])
   })
 
   it('PATCH y DELETE /carrito/items/:id delegan con el id parseado', async () => {

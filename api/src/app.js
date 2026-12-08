@@ -1,4 +1,5 @@
 import express from 'express'
+import { fileURLToPath } from 'node:url'
 import {
   AuthService,
   CarritoRepository,
@@ -39,6 +40,11 @@ export default function crearApp(catalogo, auth, tokens, carrito, compras) {
   app.use('/api/carrito', carritoRouter(carritoController))
   app.use('/api/compras', compraRouter(compraController))
   app.use('/api', authRouter(authController))
+
+  // Sirve la web compilada desde el mismo origen: así no hace falta CORS y la cookie del carrito llega a /api.
+  const web = fileURLToPath(new URL('../../web/dist', import.meta.url))
+  app.use(express.static(web))
+  app.get(/^\/(?!api(\/|$))/, (_req, res, next) => res.sendFile('index.html', { root: web }, error => error && next()))
   app.use(manejarError)
 
   return app

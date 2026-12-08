@@ -219,6 +219,23 @@ paths:
                 $ref: '#/components/schemas/Carrito'
         '500':
           $ref: '#/components/responses/ErrorInterno'
+    delete:
+      tags: [Carrito]
+      operationId: vaciarCarrito
+      summary: Quitar todos los productos del carrito
+      description: Si no hay una sesión válida, inicia un carrito vacío.
+      responses:
+        '200':
+          description: Carrito vacío.
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/SesionCarrito'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Carrito'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
   /categorias:
     get:
       tags: [Catálogo]

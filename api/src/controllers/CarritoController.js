@@ -32,6 +32,11 @@ export default class CarritoController {
     this.responder(req, res, resultado)
   }
 
+  async vaciar(req, res) {
+    const resultado = await this.carrito.vaciar(leerSesionCarrito(req))
+    this.responder(req, res, resultado)
+  }
+
   responder(req, res, resultado) {
     if (resultado.sesionNueva) {
       const { id, expiraEn } = resultado.sesionNueva
