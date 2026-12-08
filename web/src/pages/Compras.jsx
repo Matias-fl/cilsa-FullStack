@@ -31,7 +31,7 @@ export default function Compras() {
             })}
           </ul>
         ) : <div className="estado">
-          <p>Todavía no hiciste compras desde este navegador.</p>
+          <p>Todavía no hiciste compras.</p>
           <Link className="boton-primario" to="/catalogo">Ir al catálogo</Link>
         </div>}
       </Resultado>

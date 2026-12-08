@@ -1,5 +1,5 @@
-import { useEffect } from 'react'
-import { Link, Route, Routes, useLocation } from 'react-router-dom'
+import { Fragment, useEffect } from 'react'
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Header from './components/Header'
 import Carrito from './pages/Carrito'
 import Catalogo from './pages/Catalogo'
@@ -9,6 +9,7 @@ import Compras from './pages/Compras'
 import { Ingresar, Registrarse } from './pages/Cuenta'
 import DetalleProducto from './pages/DetalleProducto'
 import Inicio from './pages/Inicio'
+import { useSesion } from './hooks/useSesion'
 import './App.css'
 import './pages/Tienda.css'
 
@@ -16,6 +17,14 @@ function VolverArriba() {
   const { pathname, search } = useLocation()
   useEffect(() => { window.scrollTo(0, 0) }, [pathname, search])
   return null
+}
+
+// Sin sesión lleva a ingresar y vuelve después; la key recarga los datos si cambia la cuenta.
+function RequiereSesion({ children }) {
+  const { usuario } = useSesion()
+  const { pathname } = useLocation()
+  if (!usuario) return <Navigate to="/ingresar" state={{ desde: pathname }} replace />
+  return <Fragment key={usuario.id}>{children}</Fragment>
 }
 
 export default function App() {
@@ -30,9 +39,9 @@ export default function App() {
           <Route path="/categorias" element={<Categorias />} />
           <Route path="/catalogo" element={<Catalogo />} />
           <Route path="/productos/:id" element={<DetalleProducto />} />
-          <Route path="/carrito" element={<Carrito />} />
-          <Route path="/compras" element={<Compras />} />
-          <Route path="/compras/:id" element={<Compra />} />
+          <Route path="/carrito" element={<RequiereSesion><Carrito /></RequiereSesion>} />
+          <Route path="/compras" element={<RequiereSesion><Compras /></RequiereSesion>} />
+          <Route path="/compras/:id" element={<RequiereSesion><Compra /></RequiereSesion>} />
           <Route path="/ingresar" element={<Ingresar />} />
           <Route path="/registrarse" element={<Registrarse />} />
           <Route path="*" element={<section className="panel estado">

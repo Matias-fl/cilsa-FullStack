@@ -2,7 +2,7 @@
 
 ## Catálogo
 
-Copiá `api/.env.example` como `api/.env` y completá los datos de PostgreSQL y `JWT_SECRET`. Desde la raíz del proyecto, ejecutá estos comandos con Node.js 24 o posterior.
+Copiá `api/.env.example` como `api/.env` y completá los datos de PostgreSQL. `JWT_SECRET` se genera solo, y si no creás el `.env`, `npm start` lo crea a partir del ejemplo. Desde la raíz del proyecto, ejecutá estos comandos con Node.js 24 o posterior.
 
 ```sh
 npm ci --prefix backend
@@ -25,17 +25,13 @@ Usá el ID devuelto por `/api/categorias` para filtrar por una categoría. El li
 
 El seed carga 65 usuarios, 22 categorías y 1.301 publicaciones. Los precios se guardan en centavos y todos son mayores que cero. Repetir el seed conserva las existencias y las credenciales de las cuentas ya importadas, y corrige las publicaciones que una carga anterior dejó a $0.
 
-`npm run db:migrate` aplica en orden las migraciones de `backend/database/migrations` que falten, las anota en la tabla `migraciones` y después carga los seeds. Se puede repetir sin riesgo. En una base armada a mano, reconoce las migraciones que ya estaban aplicadas y, si quedan publicaciones a $0, carga el seed antes de la migración `007`, que impide esos precios y permite borrar carritos vencidos conservando sus compras.
+`npm run db:migrate` aplica en orden las migraciones de `backend/database/migrations` que falten, las anota en la tabla `migraciones` y después carga los seeds. Se puede repetir sin riesgo. En una base armada a mano, reconoce las migraciones que ya estaban aplicadas y, si quedan publicaciones a $0, carga el seed antes de la migración `007`, que impide esos precios.
 
 ## Registro e inicio de sesión
 
 Los vendedores de ejemplo conservan sus productos y quedan sin credenciales de acceso.
 
-Generá el valor de `JWT_SECRET` en `api/.env` con este comando.
-
-```sh
-node --input-type=module -e "import { randomBytes } from 'node:crypto'; console.log(randomBytes(32).toString('hex'))"
-```
+`JWT_SECRET` se genera solo: antes de arrancar, `npm start` ejecuta `api/scripts/prepararEnv.js`, que agrega un valor aleatorio a `api/.env` si falta o está vacío. Cada integrante queda con su propio secreto, que no se sube al repositorio. Si ya tenés uno definido, no se modifica.
 
 | Endpoint | Cuerpo JSON | Respuesta |
 | --- | --- | --- |
@@ -44,15 +40,17 @@ node --input-type=module -e "import { randomBytes } from 'node:crypto'; console.
 
 En ambos casos, el perfil viene en el cuerpo y el JWT en el encabezado `Authorization: Bearer <token>`. El token vence después de una hora.
 
-**Fuera del alcance:** el inicio de sesión solo identifica a la persona en la web. La API no verifica el JWT en ninguna ruta y el carrito y las compras se asocian a la cookie `cilsa_carrito`, no al usuario. Por eso, una compra hecha con sesión iniciada no aparece al ingresar desde otro navegador.
+El token se firma y se verifica con la librería `jsonwebtoken` (HS256, emisor `cilsa-api`). Las rutas de `/api/carrito` y `/api/compras` exigen ese encabezado: sin token, con uno vencido o con una firma inválida responden `401 NO_AUTENTICADO`, y la web cierra la sesión y pide ingresar de nuevo. El catálogo, el registro y el ingreso son públicos.
+
+En la web, el carrito, "Mis compras" y el comprobante exigen sesión: sin ella llevan a ingresar y después vuelven a la página pedida. "Comprar ahora" y "Agregar al carrito" hacen lo mismo con el producto que se estaba viendo.
 
 ## Carrito
 
-En Postman, usá el mismo host para todas las peticiones para que se conserve la cookie `cilsa_carrito`, que identifica el carrito durante 30 días. Cada vez que se crea un carrito nuevo, la API borra los vencidos.
+Cada usuario tiene un único carrito, guardado en la base: se conserva al salir y se ve desde cualquier navegador. Todas las rutas requieren `Authorization: Bearer <token>`; en Postman, copiá el encabezado `Authorization` de la respuesta de `/api/login`.
 
 | Endpoint | Cuerpo JSON | Acción |
 | --- | --- | --- |
-| `GET /api/carrito` | | Obtiene el carrito o inicia uno vacío. |
+| `GET /api/carrito` | | Obtiene el carrito del usuario, vacío si todavía no agregó nada. |
 | `DELETE /api/carrito` | | Quita todos los productos. |
 | `POST /api/carrito/items` | `{"productoId":1,"cantidad":2}` | Agrega unidades al producto. |
 | `PATCH /api/carrito/items/1` | `{"cantidad":1}` | Reemplaza la cantidad. |
@@ -62,12 +60,14 @@ Cada operación exitosa devuelve el carrito con los subtotales y el total en cen
 
 ## Compras
 
+Todas requieren `Authorization: Bearer <token>`.
+
 | Endpoint | Acción |
 | --- | --- |
-| `POST /api/compras` | Confirma la compra ficticia con la cookie del carrito, sin cuerpo. Devuelve `201` con el detalle. |
-| `GET /api/compras` | Lista las compras de la sesión actual, de la más reciente a la más antigua. |
-| `GET /api/compras/1` | Devuelve el comprobante de una compra de la sesión actual. Si no existe o es de otra sesión, responde `404 COMPRA_NO_ENCONTRADA`. |
+| `POST /api/compras` | Confirma la compra ficticia del carrito del usuario, sin cuerpo. Devuelve `201` con el detalle. |
+| `GET /api/compras` | Lista las compras del usuario, de la más reciente a la más antigua. |
+| `GET /api/compras/1` | Devuelve el comprobante de una compra del usuario. Si no existe o es de otro usuario, responde `404 COMPRA_NO_ENCONTRADA`. |
 
 Cada renglón del detalle trae `productoId`, `nombre`, `imagenUrl`, `cantidad`, `precioUnitarioCentavos` y `subtotalCentavos`, así el frontend puede mostrar el resumen sin pedir cada producto.
 
-La confirmación guarda los precios unitarios del momento, descuenta el stock y vacía el carrito en una sola transacción. Usá la misma cookie `cilsa_carrito` para consultar el historial después de comprar.
+La confirmación guarda los precios unitarios del momento, descuenta el stock y vacía el carrito en una sola transacción. El historial se consulta con el token, desde cualquier navegador. Las compras hechas antes de la migración `008` no tenían usuario y no aparecen en ningún historial. La migración `009` borra los carritos anónimos que quedaban de la versión con cookie.

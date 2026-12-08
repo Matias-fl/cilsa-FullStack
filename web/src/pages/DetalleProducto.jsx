@@ -1,11 +1,12 @@
 import { useCallback, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import CarruselHorizontal from '../components/CarruselHorizontal'
 import { Cuotas, FotoProducto, Precio } from '../components/Productos'
 import { EsqueletoFicha } from '../components/Cargando'
 import Resultado from '../components/Resultado'
 import { useCarrito } from '../hooks/useCarrito'
 import { useConsulta } from '../hooks/useConsulta'
+import { useSesion } from '../hooks/useSesion'
 import { categorias } from '../services/categorias'
 import { producto, productos } from '../services/productos'
 import { nombreCategoria } from '../utils/catalogo'
@@ -50,6 +51,8 @@ function Compartir() {
 
 function Compra({ item, mejorPrecio, hayOtras }) {
   const { agregar, carrito } = useCarrito()
+  const { usuario } = useSesion()
+  const { pathname } = useLocation()
   const navegar = useNavigate()
   const [cantidad, setCantidad] = useState(1)
   const [estado, setEstado] = useState({ ocupado: false, mensaje: null, error: null })
@@ -58,6 +61,7 @@ function Compra({ item, mejorPrecio, hayOtras }) {
   const opciones = Array.from({ length: Math.min(disponible, 10) }, (_, i) => i + 1)
 
   async function sumarAlCarrito(irAlCarrito) {
+    if (!usuario) return navegar('/ingresar', { state: { desde: pathname } })
     setEstado({ ocupado: true, mensaje: null, error: null })
     try {
       await agregar(item.id, cantidad)

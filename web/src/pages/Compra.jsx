@@ -18,7 +18,7 @@ export default function Compra() {
   }
   if (consulta.error) return <div className="panel estado" role="alert">
     <h1>No encontramos esta compra</h1>
-    <p>Puede que no exista o que se haya hecho desde otro navegador.</p>
+    <p>Puede que no exista o que sea de otra cuenta.</p>
     <Link className="boton-secundario" to="/compras">Ver mis compras</Link>
   </div>
   if (!consulta.datos) return <Cargando recurso="la compra">
