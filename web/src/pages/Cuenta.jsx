@@ -4,6 +4,7 @@ import Campo from '../components/Campo'
 import { useSesion } from '../hooks/useSesion'
 import { mensajeDeError } from '../utils/formato'
 import { validarCuenta } from '../utils/validacion'
+import { useTitulo } from '../hooks/useTitulo'
 
 const camposRegistro = ['nombre', 'email', 'password', 'repetir', 'imagenUrl']
 const camposIngreso = ['email', 'password']
@@ -16,8 +17,10 @@ function FormularioCuenta({ esRegistro }) {
   const [errores, setErrores] = useState({})
   const [estado, setEstado] = useState({ enviando: false, error: null })
   const campos = esRegistro ? camposRegistro : camposIngreso
+  useTitulo(esRegistro ? 'Creá tu cuenta' : 'Ingresá')
 
-  if (usuario) return <Navigate to={state?.desde ?? '/'} replace />
+  // accion: lo que el usuario quiso hacer sin sesión (por ejemplo, agregar al carrito); la página de origen lo retoma.
+  if (usuario) return <Navigate to={state?.desde ?? '/'} state={state?.accion && { accion: state.accion }} replace />
 
   function cambiar(evento) {
     const { name, value } = evento.target

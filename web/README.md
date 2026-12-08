@@ -7,6 +7,7 @@ Frontend en React y Vite. La instalación, la base de datos y la API están en e
 | `npm run dev` | Servidor de desarrollo con recarga en caliente. Necesita la API encendida: Vite reenvía `/api` a `http://localhost:3000`. |
 | `npm run build` | Compila en `dist/`, que la API sirve en `http://localhost:3000`. |
 | `npm run lint` | Revisa el código con ESLint. |
+| `npm test` | Corre los tests de `src/App.test.jsx` con Vitest y Testing Library (sin API: los servicios se simulan). |
 
 ## Estructura
 

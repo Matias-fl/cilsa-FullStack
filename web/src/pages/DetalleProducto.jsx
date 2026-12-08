@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import CarruselHorizontal from '../components/CarruselHorizontal'
 import { Cuotas, FotoProducto, Precio } from '../components/Productos'
@@ -11,6 +11,7 @@ import { categorias } from '../services/categorias'
 import { producto, productos } from '../services/productos'
 import { nombreCategoria } from '../utils/catalogo'
 import { formatearPrecio, mensajeDeError, noEncontrado } from '../utils/formato'
+import { useTitulo } from '../hooks/useTitulo'
 
 const pocasUnidades = 5
 
@@ -52,27 +53,41 @@ function Compartir() {
 function Compra({ item, mejorPrecio, hayOtras }) {
   const { agregar, carrito } = useCarrito()
   const { usuario } = useSesion()
-  const { pathname } = useLocation()
+  const { pathname, state } = useLocation()
   const navegar = useNavigate()
   const [cantidad, setCantidad] = useState(1)
   const [estado, setEstado] = useState({ ocupado: false, mensaje: null, error: null })
+  const retomada = useRef(false)
   const enCarrito = carrito?.items.find(i => i.producto.id === item.id)?.cantidad ?? 0
   const disponible = Math.max(0, item.stock - enCarrito)
   const opciones = Array.from({ length: Math.min(disponible, 10) }, (_, i) => i + 1)
 
-  async function sumarAlCarrito(irAlCarrito) {
-    if (!usuario) return navegar('/ingresar', { state: { desde: pathname } })
+  async function sumarAlCarrito(irAlCarrito, unidades = cantidad) {
+    if (!usuario) {
+      const accion = { productoId: item.id, cantidad: unidades, irAlCarrito }
+      return navegar('/ingresar', { state: { desde: pathname, accion } })
+    }
     setEstado({ ocupado: true, mensaje: null, error: null })
     try {
-      await agregar(item.id, cantidad)
+      await agregar(item.id, unidades)
       if (irAlCarrito) return navegar('/carrito')
       setEstado({ ocupado: false, error: null,
-        mensaje: `Agregaste ${cantidad} ${cantidad === 1 ? 'unidad' : 'unidades'} al carrito.` })
+        mensaje: `Agregaste ${unidades} ${unidades === 1 ? 'unidad' : 'unidades'} al carrito.` })
       setCantidad(1)
     } catch (error) {
       setEstado({ ocupado: false, mensaje: null, error: mensajeDeError(error) })
     }
   }
+
+  // Al volver de ingresar, completa la acción que quedó pendiente. El ref evita repetirla
+  // (StrictMode ejecuta los efectos dos veces) y se borra el state para que no vuelva al recargar.
+  const pendiente = state?.accion
+  useEffect(() => {
+    if (!usuario || retomada.current || pendiente?.productoId !== item.id) return
+    retomada.current = true
+    navegar(pathname, { replace: true, state: null })
+    sumarAlCarrito(pendiente.irAlCarrito, pendiente.cantidad)
+  })
 
   if (item.stock === 0) {
     return <aside className="caja-compra" aria-label="Comprar">
@@ -163,7 +178,7 @@ function Relacionados({ item, nombreRubro }) {
         <h2 id="tit-relacionados">Más productos de {nombreRubro ?? 'esta categoría'}</h2>
         <Link to={`/catalogo?categoriaId=${item.categoriaId}`}>Ver todos</Link>
       </div>
-      <CarruselHorizontal etiqueta={`Más productos de ${nombreRubro ?? 'esta categoría'}`}>
+      <CarruselHorizontal etiqueta="Carrusel de productos relacionados">
         {lista.map(p => (
           <li key={p.id}>
             <Link className="tarjeta-producto tarjeta-relacionada" to={`/productos/${p.id}`}>
@@ -254,6 +269,7 @@ export default function DetalleProducto() {
   const { id } = useParams()
   const consultar = useCallback(signal => producto(id, signal), [id])
   const consulta = useConsulta(consultar)
+  useTitulo(consulta.datos?.nombre ?? 'Producto')
   if (noEncontrado(consulta.error)) return <NoDisponible />
   return (
     <Resultado consulta={consulta} recurso="el producto" esqueleto={<EsqueletoFicha />}>

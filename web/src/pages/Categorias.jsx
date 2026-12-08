@@ -4,8 +4,10 @@ import Resultado from '../components/Resultado'
 import { useConsulta } from '../hooks/useConsulta'
 import { categorias } from '../services/categorias'
 import { nombreCategoria } from '../utils/catalogo'
+import { useTitulo } from '../hooks/useTitulo'
 
 export default function Categorias() {
+  useTitulo('Categorías')
   const consulta = useConsulta(categorias)
   return (
     <section className="panel">

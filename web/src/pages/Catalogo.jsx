@@ -7,6 +7,7 @@ import { useConsulta } from '../hooks/useConsulta'
 import { productos } from '../services/productos'
 import { nombreCategoria } from '../utils/catalogo'
 import { formatearPrecio } from '../utils/formato'
+import { useTitulo } from '../hooks/useTitulo'
 
 const porPagina = 24
 const ordenes = [
@@ -179,6 +180,7 @@ function Filtros({ params, datos, filtros }) {
 }
 
 export default function Catalogo() {
+  useTitulo('Catálogo')
   const [params] = useSearchParams()
   const navegar = useNavigate()
   const q = params.get('q')?.trim() || undefined

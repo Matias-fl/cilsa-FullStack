@@ -5,8 +5,10 @@ import Resultado from '../components/Resultado'
 import { useConsulta } from '../hooks/useConsulta'
 import { compras } from '../services/compras'
 import { formatearFecha } from '../utils/formato'
+import { useTitulo } from '../hooks/useTitulo'
 
 export default function Compras() {
+  useTitulo('Mis compras')
   const consulta = useConsulta(compras)
   return (
     <section className="panel historial" aria-labelledby="tit-compras">

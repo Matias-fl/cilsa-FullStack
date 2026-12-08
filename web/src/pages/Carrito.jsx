@@ -8,6 +8,7 @@ import { FotoProducto, Precio } from '../components/Productos'
 import { useCarrito } from '../hooks/useCarrito'
 import { confirmarCompra } from '../services/compras'
 import { mensajeDeError } from '../utils/formato'
+import { useTitulo } from '../hooks/useTitulo'
 
 function ItemCarrito({ item, ocupado, onOperar }) {
   const { producto, cantidad, subtotalCentavos } = item
@@ -53,6 +54,7 @@ function ResumenModal({ carrito, unidades }) {
 }
 
 export default function Carrito() {
+  useTitulo('Carrito')
   const { carrito, error, recargar, unidades, vaciar, limpiar } = useCarrito()
   const navegar = useNavigate()
   const [ocupado, setOcupado] = useState(false)

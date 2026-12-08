@@ -8,6 +8,7 @@ import { categorias } from '../services/categorias'
 import { productos } from '../services/productos'
 import { articulosPorCategoria, nombreCategoria } from '../utils/catalogo'
 import portada from '../assets/portada-auriculares.png'
+import { useTitulo } from '../hooks/useTitulo'
 
 const listarProductos = signal => productos({ porPagina: 100 }, signal).then(({ items }) => items)
 const campanas = [
@@ -94,6 +95,7 @@ function Carrusel() {
 }
 
 export default function Inicio() {
+  useTitulo()
   const publicaciones = useConsulta(listarProductos)
   const rubros = useConsulta(categorias)
   const grupos = articulosPorCategoria(publicaciones.datos ?? [])

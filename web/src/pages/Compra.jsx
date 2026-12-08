@@ -6,9 +6,11 @@ import { FotoProducto, Precio } from '../components/Productos'
 import { useConsulta } from '../hooks/useConsulta'
 import { compra } from '../services/compras'
 import { formatearFecha, noEncontrado } from '../utils/formato'
+import { useTitulo } from '../hooks/useTitulo'
 
 export default function Compra() {
   const { id } = useParams()
+  useTitulo(`Compra N.º ${id}`)
   const { state } = useLocation()
   const consultar = useCallback(signal => compra(id, signal), [id])
   const consulta = useConsulta(consultar)
