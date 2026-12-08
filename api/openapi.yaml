@@ -95,6 +95,15 @@ paths:
           $ref: '#/components/responses/CuerpoDemasiadoGrande'
         '415':
           $ref: '#/components/responses/CodificacionInvalida'
+        '429':
+          description: Más de 5 intentos fallidos en el último minuto desde la misma IP.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                codigo: DEMASIADOS_INTENTOS
+                mensaje: Hiciste demasiados intentos de ingreso. Esperá un minuto y probá de nuevo.
         '500':
           $ref: '#/components/responses/ErrorInterno'
   /productos:

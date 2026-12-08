@@ -137,6 +137,24 @@ describe('auth', () => {
     await esperar(await pedir('/register', { method: 'POST', body: { email: 'a@m.com', password: 'corta', name: 'A' } }), 400, 'DATOS_INVALIDOS')
     assert.equal(llamadas.length, 0)
   })
+
+  it('POST /login corta con 429 después de 5 intentos fallidos por minuto', async () => {
+    // App propia: el contador de intentos no se comparte con los demás tests.
+    const auth = { iniciarSesion: async ({ password }) => { if (password === 'ok') return usuario; throw new CredencialesInvalidasError() } }
+    const propia = crearApp({}, auth, { generarToken: () => 't' }, {}, {}).listen(0)
+    await new Promise(r => propia.once('listening', r))
+    const login = password => fetch(`http://127.0.0.1:${propia.address().port}/api/login`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'ana@mail.com', password }),
+    })
+    try {
+      await esperar(await login('ok'), 200)
+      for (let i = 0; i < 5; i++) await esperar(await login('mal'), 401, 'CREDENCIALES_INVALIDAS')
+      await esperar(await login('mal'), 429, 'DEMASIADOS_INTENTOS')
+      await esperar(await login('ok'), 429, 'DEMASIADOS_INTENTOS')
+    } finally {
+      propia.close()
+    }
+  })
 })
 
 describe('carrito', () => {
